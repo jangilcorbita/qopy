@@ -1,0 +1,5 @@
+cups
+printer-driver-escpr
+sane-utils
+python3-venv
+curl
