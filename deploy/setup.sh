@@ -10,7 +10,11 @@ echo "Provisioning qopy kiosk from: $REPO_DIR (user: $CURRENT_USER)"
 
 # Install packages
 sudo apt update
-sudo apt install -y cups printer-driver-escpr sane-utils imagemagick python3-venv curl
+sudo xargs -a "$REPO_DIR/apt-packages.txt" apt install -y
+
+# Enable CUPS and grant printer admin permissions
+sudo usermod -a -G lpadmin "$CURRENT_USER"
+sudo systemctl enable --now cups
 
 # Python virtual environment
 if [ ! -d "$REPO_DIR/.venv" ]; then
@@ -18,7 +22,7 @@ if [ ! -d "$REPO_DIR/.venv" ]; then
 fi
 "$REPO_DIR/.venv/bin/pip" install -r "$REPO_DIR/requirements.txt"
 
-# Enable Qopy Flask systemd service
+# Enable systemd service
 sudo tee /etc/systemd/system/qopy.service > /dev/null <<SERVICE
 [Unit]
 Description=qopy ko, qopy mo, qopy nating lahat!
@@ -37,7 +41,8 @@ WantedBy=multi-user.target
 SERVICE
 
 sudo systemctl daemon-reload
-sudo systemctl enable --now qopy.service
+sudo systemctl enable qopy.service
+sudo systemctl restart qopy.service
 
 # Install cloudflared
 if ! command -v cloudflared > /dev/null 2>&1; then
@@ -47,7 +52,7 @@ if ! command -v cloudflared > /dev/null 2>&1; then
     rm -f /tmp/cloudflared.deb
 fi
 
-# Enable Cloudflare Quick Tunnel systemd service
+# Enable Cloudflare
 CLOUDFLARED_BIN="$(command -v cloudflared)"
 sudo tee /etc/systemd/system/qopy-tunnel.service > /dev/null <<TUNNEL
 [Unit]
@@ -67,10 +72,10 @@ WantedBy=multi-user.target
 TUNNEL
 
 sudo systemctl daemon-reload
-sudo systemctl enable --now qopy-tunnel.service
+sudo systemctl enable qopy-tunnel.service
+sudo systemctl restart qopy-tunnel.service
 
-# Configure labwc fullscreen kiosk autostart
-BROWSER_BIN="$(command -v chromium || command -v chromium-browser)"
+# Configure labwc autostart
 mkdir -p "$HOME/.config/labwc"
 cat <<AUTOSTART > "$HOME/.config/labwc/autostart"
 bash -c 'until curl -s http://localhost:5000/kiosk > /dev/null; do sleep 1; done; for i in {1..15}; do grep -q "trycloudflare.com" /tmp/qopy_tunnel.log 2>/dev/null && break; sleep 1; done; $BROWSER_BIN --kiosk --noerrdialogs --disable-infobars --incognito --password-store=basic http://localhost:5000/kiosk' &
@@ -78,8 +83,13 @@ AUTOSTART
 
 # Enable Desktop Autologin and disable screen blanking
 sudo raspi-config nonint do_boot_behaviour B4
-sudo raspi-config nonint do_blanking 1
+sudo raspi-config nonint do_blanking 1 || true
 
 echo "Done! Live tunnel URL:"
 sleep 4
-grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' /tmp/qopy_tunnel.log | head -n 1 || echo "(Still connecting—check /tmp/qopy_tunnel.log in a few seconds)"
+TUNNEL_URL="$(grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' /tmp/qopy_tunnel.log 2>/dev/null | head -n 1 || true)"
+if [ -n "$TUNNEL_URL" ]; then
+    echo "$TUNNEL_URL"
+else
+    echo "(Still connecting—check /tmp/qopy_tunnel.log in a few seconds)"
+fi

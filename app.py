@@ -7,6 +7,7 @@ import subprocess
 import threading
 import time
 from flask import Flask, abort, jsonify, render_template, request
+from PIL import Image
 from pypdf import PdfReader
 import qrcode
 from werkzeug.utils import secure_filename
@@ -14,13 +15,13 @@ from werkzeug.utils import secure_filename
 app = Flask(__name__)
 
 # Set to False once Epson_L3210 is connected
-DRY_RUN = True
+DRY_RUN = False
 PRINTER_NAME = "Epson_L3210"
 
 MEDIA_MAP = {
     "a4": "A4",
     "short": "Letter",
-    "long": "Folio",
+    "long": "Legal",
 }
 
 PRICING = {
@@ -123,9 +124,19 @@ def execute_hardware_job():
                         stdout=f,
                         check=True,
                     )
-                subprocess.run(["convert", scan_jpg, scan_pdf], check=True)
+                with Image.open(scan_jpg) as im:
+                    im.convert("RGB").save(scan_pdf, "PDF", resolution=300.0)
                 subprocess.run(
-                    ["lp", "-d", PRINTER_NAME, "-n", copies, "-o", media_flag, "-o", color_flag, scan_pdf],
+                    [
+                        "lp",
+                        "-d", PRINTER_NAME,
+                        "-n", copies,
+                        "-o", media_flag,
+                        "-o", color_flag,
+                        "-o", "fit-to-page",
+                        "-o", "position=center",
+                        scan_pdf,
+                    ],
                     check=True,
                 )
                 for path in (scan_jpg, scan_pdf):
@@ -135,7 +146,16 @@ def execute_hardware_job():
             elif machine_state["job_type"] == "pdf":
                 pdf_path = machine_state["file_path"]
                 subprocess.run(
-                    ["lp", "-d", PRINTER_NAME, "-n", copies, "-o", media_flag, "-o", color_flag, pdf_path],
+                    [
+                        "lp",
+                        "-d", PRINTER_NAME,
+                        "-n", copies,
+                        "-o", media_flag,
+                        "-o", color_flag,
+                        "-o", "fit-to-page",
+                        "-o", "position=center",
+                        pdf_path,
+                    ],
                     check=True,
                 )
                 if pdf_path and os.path.exists(pdf_path):
