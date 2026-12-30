@@ -72,7 +72,7 @@ let currentOrder = null;
 let currentFilenames = [];
 let lastRenderedStatus = null;
 let methodSwitching = false;
-let soundpayOnline = null;
+let onlinePayOnline = null;
 let socket = null;
 let reconnectTimer = null;
 let reconnectDelay = 1000;
@@ -449,7 +449,7 @@ function clearOrderSession(skipConfirm = false) {
 }
 
 function renderActiveOrderQr() {
-    if (soundpayOnline === false) return;
+    if (onlinePayOnline === false) return;
     if (!currentOrder || !currentOrder.payment_method) return;
     if (!config.qrph_account || !config.qrph_suffix) {
         errEl.textContent = "Merchant payment QR is not configured on the server.";
@@ -530,11 +530,11 @@ function renderOrder(order) {
         const amt = order.amount_str || Number(order.amount_due).toFixed(2);
         const isGcash = order.payment_method === "gcash";
         const isBank = order.payment_method === "bank";
-        const payOffline = soundpayOnline === false;
+        const payOffline = onlinePayOnline === false;
 
         let details = `<div class="meta">Choose <strong>GCash</strong> or <strong>Other Banks</strong> above to display the payment QR.</div>`;
         if (payOffline) {
-            details = `<div class="pay-note" style="border-color:rgba(248,113,113,0.45);color:#fecaca;">Payment verification (SoundPay) is currently <strong>Offline</strong>. QRPh payments are temporarily disabled — please wait until it comes back online before sending payment.</div>`;
+            details = `<div class="pay-note" style="border-color:rgba(248,113,113,0.45);color:#fecaca;">Payment verification (OnlinePay) is currently <strong>Offline</strong>. QRPh payments are temporarily disabled — please wait until it comes back online before sending payment.</div>`;
         } else if (isGcash) {
             details = `<div class="qr-wrap"><canvas id="cloud-qr-canvas" class="qr-canvas"></canvas><div class="qr-caption">GCash Payment QR</div><button type="button" class="btn-secondary" data-action="download-qr">Save / Download QR PNG</button></div><div class="meta">Scan in <strong>GCash</strong> and enter the <strong>exact amount (₱${amt})</strong>. Your PIN appears once payment clears.</div>`;
         } else if (isBank) {
@@ -669,16 +669,16 @@ function connectWebSocket() {
                 renderOrder(incoming);
             }
         } else if (msg.event === "device.status") {
-            const prev = soundpayOnline;
-            soundpayOnline = msg.online === true;
+            const prev = onlinePayOnline;
+            onlinePayOnline = msg.online === true;
             if (healthBar) {
                 healthBar.style.display = "block";
-                healthBar.textContent = soundpayOnline
-                    ? "SoundPay: Online"
-                    : "SoundPay: Offline — QRPh payments temporarily unavailable";
-                healthBar.style.color = soundpayOnline ? "" : "#fca5a5";
+                healthBar.textContent = onlinePayOnline
+                    ? "OnlinePay: Online"
+                    : "OnlinePay: Offline — QRPh payments temporarily unavailable";
+                healthBar.style.color = onlinePayOnline ? "" : "#fca5a5";
             }
-            if (prev !== soundpayOnline && currentOrder && currentOrder.status === "awaiting_payment") {
+            if (prev !== onlinePayOnline && currentOrder && currentOrder.status === "awaiting_payment") {
                 renderOrder(currentOrder);
             }
         }
@@ -774,7 +774,7 @@ resultBox.addEventListener("click", async (e) => {
     if (action === "clear") clearOrderSession(false);
     else if (action === "clear-force") clearOrderSession(true);
     else if (action === "download-qr" && currentOrder) {
-        if (soundpayOnline === false) return;
+        if (onlinePayOnline === false) return;
         downloadQrCardPng($("cloud-qr-canvas"), currentOrder);
     }
     else if (action === "copy-pin" && currentOrder?.pin) {
@@ -798,8 +798,8 @@ resultBox.addEventListener("click", async (e) => {
             setTimeout(() => { btn.textContent = "Copy Code"; }, 1800);
         } catch { }
     } else if (action === "method" && currentOrderId && !methodSwitching) {
-        if (soundpayOnline === false) {
-            errEl.textContent = "Payment verification (SoundPay) is currently offline. Please wait until it comes back online.";
+        if (onlinePayOnline === false) {
+            errEl.textContent = "Payment verification (OnlinePay) is currently offline. Please wait until it comes back online.";
             return;
         }
         if (currentOrder?.payment_method === btn.dataset.method) return;

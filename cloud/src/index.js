@@ -449,7 +449,7 @@ export class KioskHub extends DurableObject {
 
         this.sql.exec(
             `INSERT INTO device_health (device_id, status, updated_at)
-       VALUES ('soundpay', ?, ?)
+       VALUES ('onlinepay', ?, ?)
        ON CONFLICT(device_id) DO UPDATE SET
          status = excluded.status,
          updated_at = excluded.updated_at`,
@@ -556,7 +556,7 @@ export default {
             }
 
             const payment = {
-                device_id: String(body.device_id || "soundpay"),
+                device_id: String(body.device_id || "onlinepay"),
                 amount: amountNum,
                 seq_no: String(body.seq_no),
             };
