@@ -9,6 +9,7 @@ const SESSION_RE = /^[a-zA-Z0-9_-]{6,32}$/;
 const KIOSK_ID_RE = /^[a-zA-Z0-9_-]{1,32}$/;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const KIOSK_OFFLINE_MS = 90_000;
+const DEVICE_OFFLINE_MS = 130_000;
 const ORDER_TTL_MS = 30 * 60 * 1000;
 const PAYMENT_RETENTION_MS = 90 * 24 * 60 * 60 * 1000;
 const KIOSKS_CACHE_TTL_MS = 10_000;
@@ -242,16 +243,13 @@ export class KioskHub extends DurableObject {
 
         CREATE TABLE IF NOT EXISTS device_health (
           device_id TEXT PRIMARY KEY,
-          service INTEGER,
-          low_power INTEGER,
-          net INTEGER,
-          charge_status INTEGER,
-          voltage_mv INTEGER,
-          rssi INTEGER,
-          uptime_s INTEGER,
+          status TEXT NOT NULL DEFAULT 'offline',
           updated_at INTEGER NOT NULL
         );
       `);
+            try {
+                this.sql.exec(`ALTER TABLE device_health ADD COLUMN status TEXT NOT NULL DEFAULT 'offline'`);
+            } catch { }
         });
     }
 
@@ -267,24 +265,18 @@ export class KioskHub extends DurableObject {
 
         this.ctx.acceptWebSocket(server, [role]);
 
+        try {
+            server.send(JSON.stringify(this.formatClientStatus(this.getLatestHealth())));
+        } catch { }
+
         if (role === "pi") {
-            const latestHealth = this.getLatestHealth();
-            if (latestHealth) {
-                try {
-                    server.send(JSON.stringify({ event: "device.health", ...latestHealth }));
-                } catch { }
-            }
             for (const p of this.getRecentUnmatchedPayments()) {
                 try {
                     server.send(
                         JSON.stringify({
                             event: "gcash.payment",
-                            device_id: p.device_id,
                             amount: p.amount,
-                            amount_str: p.amount_str,
                             seq_no: p.seq_no,
-                            trace_id: p.trace_id,
-                            submit_time: p.submit_time,
                             received_at: p.received_at,
                             matched_order_id: null,
                             replayed: true,
@@ -320,18 +312,52 @@ export class KioskHub extends DurableObject {
     getLatestHealth() {
         const rows = this.sql
             .exec(
-                `SELECT device_id, service, low_power, net, charge_status, voltage_mv, rssi, uptime_s, updated_at
+                `SELECT device_id, status, updated_at
          FROM device_health ORDER BY updated_at DESC LIMIT 1`
             )
             .toArray();
         return rows.length ? rows[0] : null;
     }
 
+    isDeviceOnline(row) {
+        return Boolean(
+            row &&
+            (row.status === "online" || row.status === "healthy") &&
+            Date.now() - Number(row.updated_at || 0) <= DEVICE_OFFLINE_MS
+        );
+    }
+
+    formatClientStatus(row) {
+        return {
+            event: "device.status",
+            online: this.isDeviceOnline(row),
+        };
+    }
+
+    async alarm() {
+        const latest = this.getLatestHealth();
+        if (!latest || (latest.status !== "online" && latest.status !== "healthy")) return;
+
+        const elapsed = Date.now() - Number(latest.updated_at || 0);
+        if (elapsed >= DEVICE_OFFLINE_MS) {
+            this.sql.exec(
+                `UPDATE device_health SET status = 'offline' WHERE device_id = ?`,
+                latest.device_id
+            );
+            this.broadcast(
+                { event: "device.status", online: false },
+                "all"
+            );
+        } else {
+            await this.ctx.storage.setAlarm(Number(latest.updated_at) + DEVICE_OFFLINE_MS);
+        }
+    }
+
     getRecentUnmatchedPayments(windowMs = 60_000) {
         const cutoff = Date.now() - windowMs;
         return this.sql
             .exec(
-                `SELECT seq_no, device_id, amount, amount_str, trace_id, submit_time, received_at
+                `SELECT seq_no, amount, received_at
                  FROM payments
                  WHERE is_received = 1 AND matched_order_id IS NULL AND received_at > ?
                  ORDER BY received_at ASC LIMIT 10`,
@@ -370,15 +396,11 @@ export class KioskHub extends DurableObject {
 
         const now = Date.now();
         this.sql.exec(
-            `INSERT INTO payments (seq_no, device_id, amount, amount_str, trace_id, submit_time, is_received, matched_order_id, received_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?)`,
+            `INSERT INTO payments (seq_no, device_id, amount, matched_order_id, received_at)
+       VALUES (?, ?, ?, NULL, ?)`,
             payment.seq_no,
             payment.device_id,
             payment.amount,
-            payment.amount_str,
-            payment.trace_id,
-            payment.submit_time,
-            payment.is_received ? 1 : 0,
             now
         );
 
@@ -399,12 +421,8 @@ export class KioskHub extends DurableObject {
         this.broadcast(
             {
                 event: "gcash.payment",
-                device_id: payment.device_id,
                 amount: payment.amount,
-                amount_str: payment.amount_str,
                 seq_no: payment.seq_no,
-                trace_id: payment.trace_id,
-                submit_time: payment.submit_time,
                 received_at: receivedAt,
                 matched_order_id: matchedOrder ? matchedOrder.order_code : null,
             },
@@ -424,39 +442,36 @@ export class KioskHub extends DurableObject {
         return { ok: true };
     }
 
-    async saveDeviceHealth(health) {
+    async saveDeviceHealth(online) {
         const now = Date.now();
+        const isOnline = online === true;
+        const wasOnline = this.isDeviceOnline(this.getLatestHealth());
+
         this.sql.exec(
-            `INSERT INTO device_health (device_id, service, low_power, net, charge_status, voltage_mv, rssi, uptime_s, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            `INSERT INTO device_health (device_id, status, updated_at)
+       VALUES ('soundpay', ?, ?)
        ON CONFLICT(device_id) DO UPDATE SET
-         service = excluded.service,
-         low_power = excluded.low_power,
-         net = excluded.net,
-         charge_status = excluded.charge_status,
-         voltage_mv = excluded.voltage_mv,
-         rssi = excluded.rssi,
-         uptime_s = excluded.uptime_s,
+         status = excluded.status,
          updated_at = excluded.updated_at`,
-            health.device_id,
-            health.service,
-            health.low_power,
-            health.net,
-            health.charge_status,
-            health.voltage_mv,
-            health.rssi,
-            health.uptime_s,
+            isOnline ? "online" : "offline",
             now
         );
 
-        this.broadcast(
-            {
-                event: "device.health",
-                ...health,
-                updated_at: now,
-            },
-            "pi"
-        );
+        if (isOnline) {
+            await this.ctx.storage.setAlarm(now + DEVICE_OFFLINE_MS);
+        } else {
+            await this.ctx.storage.deleteAlarm();
+        }
+
+        if (isOnline !== wasOnline) {
+            this.broadcast(
+                {
+                    event: "device.status",
+                    online: isOnline,
+                },
+                "all"
+            );
+        }
 
         return { ok: true };
     }
@@ -541,18 +556,10 @@ export default {
             }
 
             const payment = {
-                device_id: String(body.device_id || "unknown"),
+                device_id: String(body.device_id || "soundpay"),
                 amount: amountNum,
-                amount_str: String(body.amount_str || amountNum.toFixed(2)),
                 seq_no: String(body.seq_no),
-                trace_id: String(body.trace_id || ""),
-                submit_time: Number(body.submit_time || Date.now()),
-                is_received: body.is_received !== false,
             };
-
-            if (!payment.is_received) {
-                return json({ ok: true, ignored: true });
-            }
 
             const hub = getHub(env, kioskId);
             const dedup = await hub.recordPaymentIfNew(payment);
@@ -610,22 +617,11 @@ export default {
                 return json({ error: "Unauthorized" }, 401);
             }
 
-            if (!body || !body.device_id) {
-                return json({ error: "Missing device_id." }, 400);
+            if (!body || typeof body.online !== "boolean") {
+                return json({ error: "online must be a boolean." }, 400);
             }
 
-            const health = {
-                device_id: String(body.device_id),
-                service: Number(body.service ?? 0),
-                low_power: Number(body.low_power ?? 0),
-                net: Number(body.net ?? 0),
-                charge_status: Number(body.charge_status ?? 0),
-                voltage_mv: Number(body.voltage_mv ?? 0),
-                rssi: Number(body.rssi ?? 0),
-                uptime_s: Number(body.uptime_s ?? 0),
-            };
-
-            await getHub(env, kioskId).saveDeviceHealth(health);
+            await getHub(env, kioskId).saveDeviceHealth(body.online);
             return json({ ok: true });
         }
 
