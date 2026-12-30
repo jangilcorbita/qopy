@@ -1,539 +1,480 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>qopy — Self-Service Print Kiosk</title>
-        <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-        <style>
-            .ui-icon {
-                width: 48px;
-                height: 48px;
-                stroke: currentColor;
-                stroke-width: 2;
-                fill: none;
-                stroke-linecap: round;
-                stroke-linejoin: round;
-            }
-            .ui-icon-lg {
-                width: 64px;
-                height: 64px;
-            }
-            .icon-accent {
-                color: #fafafa;
-            }
-            .icon-success {
-                color: #e4e4e7;
-            }
-            .icon-warn {
-                color: #d4d4d8;
-            }
 
-            /* Step 3 copy input & numpad */
-            #copy-count::-webkit-outer-spin-button,
-            #copy-count::-webkit-inner-spin-button {
-                -webkit-appearance: none;
-                margin: 0;
-            }
-            #copy-count {
-                -moz-appearance: textfield;
-                appearance: textfield;
-                width: 150px;
-                text-align: center;
-                font-size: 3rem;
-                font-weight: 800;
-                background: #18181b;
-                color: #ffffff;
-                border: 1px solid #3f3f46;
-                border-radius: 14px;
-                padding: 8px 12px;
-                outline: none;
-                transition: border-color var(--transition), box-shadow var(--transition);
-            }
-            #copy-count:focus {
-                border-color: var(--accent-light);
-                box-shadow: 0 0 0 3px var(--accent-glow);
-            }
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>qopy. — Self-Service Print Kiosk</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script defer src="{{ url_for('static', filename='kiosk.js') }}"></script>
+</head>
 
-            .copies-layout {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: 28px;
-                width: 100%;
-                max-width: 680px;
-            }
-            .copies-display-col {
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                gap: 6px;
-            }
-            .numpad {
-                display: grid;
-                grid-template-columns: repeat(3, 72px);
-                gap: 10px;
-                background-color: #111114;
-                border: 1px solid #27272a;
-                box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
-                padding: 14px;
-                border-radius: 16px;
-            }
-            .numpad-key {
-                height: 54px;
-                border-radius: 12px;
-                font-family: var(--font-mono);
-                font-variant-numeric: tabular-nums;
-                font-size: 1.25rem;
-                font-weight: 700;
-                background-color: #18181b;
-                color: #fafafa;
-                border: 1px solid #27272a;
-                outline: none;
-                cursor: pointer;
-                transition:
-                    transform var(--transition),
-                    background-color var(--transition),
-                    border-color var(--transition),
-                    box-shadow var(--transition),
-                    color var(--transition);
-            }
-            .numpad-key:hover,
-            .numpad-key:focus {
-                background-color: rgba(var(--accent-rgb), 0.14);
-                border-color: rgba(var(--accent-rgb), 0.55);
-                color: var(--accent-light);
-                box-shadow: 0 0 14px var(--accent-glow);
-            }
-            .numpad-key:active {
-                transform: scale(0.96);
-                background-color: var(--accent-light);
-                border-color: var(--accent-light);
-                color: var(--accent-contrast);
-            }
-            .numpad-fn {
-                font-family: var(--font-sans);
-                font-size: 0.9rem;
-                color: #a1a1aa;
-            }
-            .copy-error {
-                font-family: var(--font-mono);
-                font-size: 0.85rem;
-                color: #fca5a5;
-                background: rgba(239, 68, 68, 0.12);
-                border: 1px solid rgba(239, 68, 68, 0.35);
-                border-radius: 10px;
-                padding: 8px 14px;
-                margin-top: 10px;
-            }
-        </style>
-    </head>
-    <body>
-        <header>
-            <div class="brand">qopy<span class="dot">.</span></div>
-            <div class="tagline">qopy mo, qopy ko, qopy nating lahat!</div>
-            <div class="status-pill" id="kiosk-status-pill">Ready</div>
-        </header>
-        <main id="screen-home" class="screen active">
-            <div class="card choice-card" onclick="startWizard('pdf')">
-                <div class="icon icon-accent">
-                    <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                        <polyline points="14 2 14 8 20 8"></polyline>
-                        <line x1="16" y1="13" x2="8" y2="13"></line>
-                        <line x1="16" y1="17" x2="8" y2="17"></line>
-                    </svg>
-                </div>
-                <h2>Print PDF</h2>
-                <p>Upload from your phone via QR</p>
-                <button type="button" class="btn-primary big-btn">Select Print</button>
+<body>
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="ambient-glow"></div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <header>
+        <div class="brand">qopy<span class="dot">.</span></div>
+        <div class="tagline">qopy mo, qopy ko, qopy nating lahat!</div>
+        <div class="status-pill" id="kiosk-status-pill">Ready</div>
+    </header>
+
+    <!-- HOME -->
+    <main id="screen-home" class="screen active">
+        <div class="screen-shell">
+            <div class="home-head">
+                <span class="kicker">SELF-SERVICE PRINT KIOSK</span>
+                <h1 class="home-title">What would you like to do?</h1>
             </div>
 
-            <div class="card choice-card" onclick="startWizard('photocopy')">
-                <div class="icon icon-accent">
-                    <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24">
-                        <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
-                        <rect x="6" y="14" width="12" height="8"></rect>
-                    </svg>
-                </div>
-                <h2>Photocopy</h2>
-                <p>Scan on the flatbed glass</p>
-                <button type="button" class="btn-primary big-btn">Select Photocopy</button>
-            </div>
-        </main>
-        <main id="screen-step_color" class="screen wizard-screen">
-            <div class="wizard-header">Step 1 of 3 — Choose Color Mode</div>
-            <div class="wizard-cards">
-                <div class="card choice-card" onclick="pickColor('bw')">
-                    <div class="icon">
-                        <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="9" fill="#0f172a" stroke="#94a3b8"></circle>
-                            <path d="M12 3a9 9 0 0 1 0 18z" fill="#e2e8f0" stroke="none"></path>
-                        </svg>
+            <div class="home-grid">
+                <div class="card choice-card home-card" onclick="startWizard('pdf')">
+                    <span class="card-step-tag">01 · WALK-IN</span>
+                    <div class="home-card-body">
+                        <div class="icon-badge">
+                            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="6" y="2.5" width="12" height="19" rx="2.5" fill="currentColor"
+                                    fill-opacity="0.12" />
+                                <path d="M12 14.5V8.5" />
+                                <path d="M9.2 11.2 12 8.4l2.8 2.8" />
+                                <line x1="10" y1="18" x2="14" y2="18" stroke="#fb7185" />
+                            </svg>
+                        </div>
+                        <h2>Print PDF</h2>
+                        <p>Scan a QR code to upload PDFs straight from your phone.</p>
                     </div>
-                    <h2>Black &amp; White</h2>
-                    <p>₱3 (A4 / Short) • ₱4 (Long)</p>
-                </div>
-                <div class="card choice-card" onclick="pickColor('color')">
-                    <div class="icon icon-accent">
-                        <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24">
-                            <circle cx="12" cy="12" r="9"></circle>
-                            <circle cx="12" cy="8.5" r="1.5" fill="currentColor" stroke="none"></circle>
-                            <circle cx="15.3" cy="11" r="1.5" fill="#22c55e" stroke="none"></circle>
-                            <circle cx="14" cy="15" r="1.5" fill="#f59e0b" stroke="none"></circle>
-                            <circle cx="10" cy="15" r="1.5" fill="#a855f7" stroke="none"></circle>
-                            <circle cx="8.7" cy="11" r="1.5" fill="#f43f5e" stroke="none"></circle>
-                        </svg>
-                    </div>
-                    <h2>Colored</h2>
-                    <p>₱6 (A4 / Short) • ₱8 (Long)</p>
-                </div>
-            </div>
-            <button type="button" class="btn-secondary" onclick="resetKiosk()">← Cancel</button>
-        </main>
-        <main id="screen-step_size" class="screen wizard-screen">
-            <div class="wizard-header">Step 2 of 3 - Select Paper Size</div>
-            <div class="wizard-cards">
-                <div class="card choice-card" onclick="pickSize('short')">
-                    <h2>Letter</h2>
-                    <p>8.5 x 11 in (Short)</p>
-                </div>
-                <div class="card choice-card" onclick="pickSize('a4')">
-                    <h2>A4</h2>
-                    <p>8.27 x 11.69 in</p>
-                </div>
-                <div class="card choice-card" onclick="pickSize('long')">
-                    <h2>Legal</h2>
-                    <p>8.5 x 13 in (Long)</p>
-                </div>
-            </div>
-            <button type="button" class="btn-secondary" onclick="showScreen('step_color')">← Back</button>
-        </main>
-        <main id="screen-step_copies" class="screen wizard-screen">
-            <div class="wizard-header">Step 3 of 3 — Number of Copies</div>
-            <div class="copies-layout">
-                <div class="copies-display-col">
-                    <div class="big-counter">
-                        <button type="button" class="btn-secondary counter-btn" onclick="changeCopies(-1)">−</button>
-                        <input
-                            type="number"
-                            id="copy-count"
-                            value="1"
-                            min="1"
-                            max="500"
-                            inputmode="numeric"
-                            aria-label="Number of copies"
-                            oninput="handleCopiesInput(this.value)"
-                        >
-                        <button type="button" class="btn-secondary counter-btn" onclick="changeCopies(1)">+</button>
-                    </div>
-                    <p class="hint">Tap 0–9 keys or − / + (max 500)</p>
+                    <button type="button" class="btn-primary big-btn">Select Print</button>
                 </div>
 
-                <div class="numpad" aria-label="Number pad">
-                    <button type="button" class="numpad-key" onclick="pressDigit(1)">1</button>
-                    <button type="button" class="numpad-key" onclick="pressDigit(2)">2</button>
-                    <button type="button" class="numpad-key" onclick="pressDigit(3)">3</button>
-                    <button type="button" class="numpad-key" onclick="pressDigit(4)">4</button>
-                    <button type="button" class="numpad-key" onclick="pressDigit(5)">5</button>
-                    <button type="button" class="numpad-key" onclick="pressDigit(6)">6</button>
-                    <button type="button" class="numpad-key" onclick="pressDigit(7)">7</button>
-                    <button type="button" class="numpad-key" onclick="pressDigit(8)">8</button>
-                    <button type="button" class="numpad-key" onclick="pressDigit(9)">9</button>
-                    <button type="button" class="numpad-key numpad-fn" onclick="clearCopies()">Clear</button>
-                    <button type="button" class="numpad-key" onclick="pressDigit(0)">0</button>
-                    <button type="button" class="numpad-key numpad-fn" onclick="backspaceCopies()">⌫</button>
+                <div class="card choice-card home-card" onclick="openPinScreen()">
+                    <span class="card-step-tag">02 · ADVANCE PAY</span>
+                    <div class="home-card-body">
+                        <div class="icon-badge">
+                            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="3" y="4" width="18" height="16" rx="3" fill="currentColor"
+                                    fill-opacity="0.12" />
+                                <circle cx="8.2" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
+                                <circle cx="12" cy="9.5" r="1.2" fill="currentColor" stroke="none" />
+                                <circle cx="15.8" cy="9.5" r="1.2" fill="#fb7185" stroke="none" />
+                                <circle cx="8.2" cy="14.5" r="1.2" fill="currentColor" stroke="none" />
+                                <circle cx="12" cy="14.5" r="1.2" fill="currentColor" stroke="none" />
+                                <circle cx="15.8" cy="14.5" r="1.2" fill="currentColor" stroke="none" />
+                            </svg>
+                        </div>
+                        <h2>Redeem PIN</h2>
+                        <p>Paid online? Enter your 6-digit release PIN to start.</p>
+                    </div>
+                    <button type="button" class="btn-primary big-btn">Enter PIN</button>
+                </div>
+
+                <div class="card choice-card home-card" onclick="startWizard('photocopy')">
+                    <span class="card-step-tag">03 · FLATBED</span>
+                    <div class="home-card-body">
+                        <div class="icon-badge">
+                            <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="8.5" y="7.5" width="11.5" height="13.5" rx="2" fill="currentColor"
+                                    fill-opacity="0.14" />
+                                <path d="M5.5 16.5H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7.5a2 2 0 0 1 2 2v.5" />
+                                <line x1="11.5" y1="12" x2="17" y2="12" stroke="#fb7185" />
+                                <line x1="11.5" y1="15.5" x2="15.5" y2="15.5" />
+                            </svg>
+                        </div>
+                        <h2>Photocopy</h2>
+                        <p>Place your document on the scanner glass for instant copies.</p>
+                    </div>
+                    <button type="button" class="btn-primary big-btn">Select Photocopy</button>
                 </div>
             </div>
-            <div id="copy-error" class="copy-error" style="display: none;"></div>
+        </div>
+    </main>
+
+    <!-- REDEEM PIN -->
+    <main id="screen-pin_entry" class="screen">
+        <div class="screen-shell">
+            <div class="wizard-top">
+                <span class="kicker">ADVANCE PAY RELEASE</span>
+                <div class="wizard-header">Enter 6-Digit Release PIN</div>
+            </div>
+
+            <div class="panel-shell">
+                <div class="copies-layout">
+                    <div class="copies-display-col">
+                        <div id="pin-slots" class="pin-slots" aria-label="6-digit PIN">
+                            <span class="pin-slot current"></span>
+                            <span class="pin-slot"></span>
+                            <span class="pin-slot"></span>
+                            <span class="pin-slot"></span>
+                            <span class="pin-slot"></span>
+                            <span class="pin-slot"></span>
+                        </div>
+                        <p class="hint">Check your order receipt on your phone</p>
+                        <div id="pin-error" class="copy-error" style="display: none;"></div>
+                    </div>
+
+                    <div class="numpad" aria-label="PIN pad">
+                        <button type="button" class="numpad-key" onclick="pinDigit('1')">1</button>
+                        <button type="button" class="numpad-key" onclick="pinDigit('2')">2</button>
+                        <button type="button" class="numpad-key" onclick="pinDigit('3')">3</button>
+                        <button type="button" class="numpad-key" onclick="pinDigit('4')">4</button>
+                        <button type="button" class="numpad-key" onclick="pinDigit('5')">5</button>
+                        <button type="button" class="numpad-key" onclick="pinDigit('6')">6</button>
+                        <button type="button" class="numpad-key" onclick="pinDigit('7')">7</button>
+                        <button type="button" class="numpad-key" onclick="pinDigit('8')">8</button>
+                        <button type="button" class="numpad-key" onclick="pinDigit('9')">9</button>
+                        <button type="button" class="numpad-key numpad-fn" onclick="pinClear()">Clear</button>
+                        <button type="button" class="numpad-key" onclick="pinDigit('0')">0</button>
+                        <button type="button" class="numpad-key numpad-fn" onclick="pinBack()" aria-label="Backspace">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" />
+                                <line x1="17" y1="9.5" x2="12" y2="14.5" />
+                                <line x1="12" y1="9.5" x2="17" y2="14.5" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <div class="footer-actions">
-                <button type="button" class="btn-secondary" onclick="showScreen('step_size')">← Back</button>
-                <button type="button" class="btn-primary" onclick="finishWizard()">Continue →</button>
+                <button type="button" class="btn-secondary" onclick="resetKiosk()">Cancel</button>
+                <button type="button" id="pin-submit-btn" class="btn-primary" onclick="submitPin()">Redeem PIN</button>
             </div>
-        </main>
-        <main id="screen-print_qr" class="screen">
-            <div class="payment-box">
-                <div class="payment-info">
-                    <h2>Scan to Upload PDF</h2>
-                    <p id="qr-summary" class="waiting-text"></p>
-                    <ol class="steps-list">
-                        <li>Scan this QR with your phone camera</li>
-                        <li>Select and upload your PDF file</li>
-                        <li>This screen updates to payment automatically</li>
-                    </ol>
-                    <button type="button" class="btn-secondary" onclick="resetKiosk()">← Cancel</button>
+        </div>
+    </main>
+
+    <!-- COLOR -->
+    <main id="screen-step_color" class="screen">
+        <div class="screen-shell">
+            <div class="wizard-top">
+                <div class="wizard-stepper">
+                    <div class="w-step active">01 Color</div>
+                    <div class="w-step">02 Paper</div>
+                    <div class="w-step">03 Copies</div>
                 </div>
-                <img id="upload-qr-img" src="data:image/png;base64,{{ upload_qr }}" alt="Upload QR" class="qr-img">
+                <span id="color-mode-kicker" class="kicker">PRINT PDF · INK-BASED PRICING</span>
+                <div class="wizard-header">Choose Color Mode</div>
             </div>
-        </main>
-        <main id="screen-payment" class="screen">
-            <div class="payment-box">
-                <div class="payment-info">
-                    <h2>Scan to Pay via GCash</h2>
-                    <p id="pay-summary"></p>
-                    <div class="price-tag">₱<span id="pay-amount">0</span>.00</div>
-                    <p class="waiting-text">Waiting for payment confirmation...</p>
-                    <button type="button" class="btn-secondary" onclick="resetKiosk()">Cancel Order</button>
+
+            <div class="wizard-cards cols-2">
+                <div class="card choice-card wizard-card" onclick="pickColor('bw')">
+                    <div class="icon-badge">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M12 2.8C12 2.8 5.5 9.9 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 9.9 12 2.8 12 2.8z" />
+                            <path d="M12 2.8v18.2a6.5 6.5 0 0 0 6.5-6.5C18.5 9.9 12 2.8 12 2.8z" fill="currentColor"
+                                stroke="none" />
+                        </svg>
+                    </div>
+                    <h2>Black and White</h2>
+                    <p>Crisp grayscale text and documents</p>
+                    <div id="rate-bw" class="card-rates"><strong>₱2-₱5</strong> / page (by ink)</div>
                 </div>
-                <img src="{{ url_for('static', filename='gcash_qr.png') }}" alt="GCash QR" class="qr-img">
-            </div>
-        </main>
-        <main id="screen-load_paper" class="screen">
-            <div class="center-box load-box">
-                <div class="badge-paid">✓ Payment Confirmed</div>
-                <h2>Insert Your Bond Paper</h2>
-                <p class="load-instructions">
-                    Please load <strong id="load-sheets">1</strong> sheet(s) of
-                    <strong id="load-size">A4</strong> bond paper into the Epson rear tray.
-                </p>
-                <p class="hint" id="load-extra"></p>
-                <button type="button" class="btn-success big-btn" onclick="confirmPrint()">Paper Loaded — Start Printing</button>
-            </div>
-        </main>
-        <main id="screen-printing" class="screen">
-            <div class="center-box">
-                <div class="spinner"></div>
-                <h2 id="printing-text">Printing your document...</h2>
-                <p class="hint">Please wait and do not remove the paper.</p>
-            </div>
-        </main>
-        <main id="screen-done" class="screen">
-            <div class="center-box">
-                <div class="icon icon-success">
-                    <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24">
-                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-                    </svg>
+
+                <div class="card choice-card wizard-card" onclick="pickColor('color')">
+                    <div class="icon-badge">
+                        <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="8.4" r="4.4" fill="#fb7185" fill-opacity="0.3" stroke="#fb7185" />
+                            <circle cx="8.6" cy="14.4" r="4.4" fill="#38bdf8" fill-opacity="0.3" stroke="#38bdf8" />
+                            <circle cx="15.4" cy="14.4" r="4.4" fill="#fbbf24" fill-opacity="0.3" stroke="#fbbf24" />
+                        </svg>
+                    </div>
+                    <h2>Full Color</h2>
+                    <p>Vibrant charts, photos, and slides</p>
+                    <div id="rate-color" class="card-rates"><strong>₱5-₱12</strong> / page (by ink)</div>
                 </div>
-                <h2 id="done-text">Printing Complete!</h2>
-                <p class="hint">Please collect your pages from the output tray.</p>
             </div>
-        </main>
-        <main id="screen-error" class="screen">
-            <div class="center-box">
-                <div class="icon icon-warn">
-                    <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24">
-                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
-                        <line x1="12" y1="9" x2="12" y2="13"></line>
-                        <line x1="12" y1="17" x2="12.01" y2="17"></line>
-                    </svg>
+
+            <div class="footer-actions center">
+                <button type="button" class="btn-secondary" onclick="resetKiosk()">Cancel</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- PAPER SIZE -->
+    <main id="screen-step_size" class="screen">
+        <div class="screen-shell">
+            <div class="wizard-top">
+                <div class="wizard-stepper">
+                    <div class="w-step done">01 Color</div>
+                    <div class="w-step active">02 Paper</div>
+                    <div class="w-step">03 Copies</div>
                 </div>
-                <h2 id="error-text">Something went wrong</h2>
-                <button type="button" class="btn-secondary" onclick="resetKiosk()">Return Home</button>
+                <span id="size-mode-kicker" class="kicker">PRINT PDF · BLACK AND WHITE</span>
+                <div class="wizard-header">Select Paper Size</div>
             </div>
-        </main>
-        <script>
-            const draft = { job_type: 'pdf', color_mode: 'bw', paper_size: 'a4', copies: 1 };
-            let inLocalWizard = false;
-            let lastUploadQr = '';
-            let overwriteOnNextDigit = false;
 
-            function showScreen(name) {
-                document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
-                const el = document.getElementById(`screen-${name}`);
-                if (el) el.classList.add('active');
+            <div class="wizard-cards cols-3">
+                <div class="card choice-card wizard-card" onclick="pickSize('short')">
+                    <div class="paper-glyph-wrap">
+                        <div class="paper-glyph size-short">S</div>
+                    </div>
+                    <h2>Short (Letter)</h2>
+                    <p>8.5 x 11 inches</p>
+                    <div id="rate-size-short" class="card-rates">Light <strong>₱2</strong> · Heavy <strong>₱4</strong>
+                    </div>
+                </div>
 
-                const statusPill = document.getElementById('kiosk-status-pill');
-                if (statusPill) {
-                    const labels = {
-                        home: 'Ready',
-                        step_color: 'Configuring...',
-                        step_size: 'Configuring...',
-                        step_copies: 'Configuring...',
-                        print_qr: 'Waiting for PDF',
-                        payment: 'Waiting for Payment',
-                        load_paper: 'Load Paper',
-                        printing: 'Printing...',
-                        done: 'Complete',
-                        error: 'Error'
-                    };
-                    statusPill.innerText = labels[name] || 'Ready';
-                }
-            }
+                <div class="card choice-card wizard-card" onclick="pickSize('a4')">
+                    <div class="paper-glyph-wrap">
+                        <div class="paper-glyph size-a4">A4</div>
+                    </div>
+                    <h2>A4</h2>
+                    <p>8.27 x 11.69 inches</p>
+                    <div id="rate-size-a4" class="card-rates">Light <strong>₱2</strong> · Heavy <strong>₱4</strong>
+                    </div>
+                </div>
 
-            function showCopyError(message) {
-                const errEl = document.getElementById('copy-error');
-                const inputEl = document.getElementById('copy-count');
-                if (message) {
-                    errEl.innerText = message;
-                    errEl.style.display = 'block';
-                    inputEl.style.borderColor = '#ef4444';
-                } else {
-                    errEl.innerText = '';
-                    errEl.style.display = 'none';
-                    inputEl.style.borderColor = '#3f3f46';
-                }
-            }
+                <div class="card choice-card wizard-card" onclick="pickSize('long')">
+                    <div class="paper-glyph-wrap">
+                        <div class="paper-glyph size-long">L</div>
+                    </div>
+                    <h2>Long (Legal)</h2>
+                    <p>8.5 x 13 inches</p>
+                    <div id="rate-size-long" class="card-rates">Light <strong>₱3</strong> · Heavy <strong>₱5</strong>
+                    </div>
+                </div>
+            </div>
 
-            function handleCopiesInput(val) {
-                overwriteOnNextDigit = false;
-                const trimmed = String(val).trim();
-                if (trimmed === '') {
-                    showCopyError('Enter a whole number between 1 and 500.');
-                    return false;
-                }
+            <div class="footer-actions center">
+                <button type="button" class="btn-secondary" onclick="showScreen('step_color')">Back</button>
+            </div>
+        </div>
+    </main>
 
-                const parsed = Number(trimmed);
-                if (Number.isNaN(parsed) || !Number.isInteger(parsed)) {
-                    showCopyError('Decimals are not allowed. Enter a whole number.');
-                    return false;
-                }
-                if (parsed < 1) {
-                    showCopyError('Minimum is 1 copy.');
-                    return false;
-                }
-                if (parsed > 500) {
-                    showCopyError('Maximum allowed is 500 copies.');
-                    return false;
-                }
+    <!-- COPIES -->
+    <main id="screen-step_copies" class="screen">
+        <div class="screen-shell">
+            <div class="wizard-top">
+                <div class="wizard-stepper">
+                    <div class="w-step done">01 Color</div>
+                    <div class="w-step done">02 Paper</div>
+                    <div class="w-step active">03 Copies</div>
+                </div>
+                <div class="wizard-header">Number of Copies</div>
+            </div>
 
-                draft.copies = parsed;
-                showCopyError('');
-                return true;
-            }
+            <div class="panel-shell">
+                <div class="copies-layout">
+                    <div class="copies-display-col">
+                        <div class="big-counter">
+                            <button type="button" class="btn-secondary counter-btn"
+                                onclick="changeCopies(-1)">-</button>
+                            <input type="number" id="copy-count" value="1" min="1" max="500" inputmode="numeric"
+                                aria-label="Number of copies" oninput="handleCopiesInput(this.value)">
+                            <button type="button" class="btn-secondary counter-btn" onclick="changeCopies(1)">+</button>
+                        </div>
+                        <p class="hint">Tap keypad or - / + (max 500 copies)</p>
+                        <div id="copy-error" class="copy-error" style="display: none;"></div>
+                    </div>
 
-            function setCopiesInput(val, shouldOverwriteNextDigit = false) {
-                const inputEl = document.getElementById('copy-count');
-                inputEl.value = val;
-                const valid = handleCopiesInput(val);
-                overwriteOnNextDigit = valid && shouldOverwriteNextDigit;
-            }
+                    <div class="numpad" aria-label="Number pad">
+                        <button type="button" class="numpad-key" onclick="pressDigit(1)">1</button>
+                        <button type="button" class="numpad-key" onclick="pressDigit(2)">2</button>
+                        <button type="button" class="numpad-key" onclick="pressDigit(3)">3</button>
+                        <button type="button" class="numpad-key" onclick="pressDigit(4)">4</button>
+                        <button type="button" class="numpad-key" onclick="pressDigit(5)">5</button>
+                        <button type="button" class="numpad-key" onclick="pressDigit(6)">6</button>
+                        <button type="button" class="numpad-key" onclick="pressDigit(7)">7</button>
+                        <button type="button" class="numpad-key" onclick="pressDigit(8)">8</button>
+                        <button type="button" class="numpad-key" onclick="pressDigit(9)">9</button>
+                        <button type="button" class="numpad-key numpad-fn" onclick="clearCopies()">Clear</button>
+                        <button type="button" class="numpad-key" onclick="pressDigit(0)">0</button>
+                        <button type="button" class="numpad-key numpad-fn" onclick="backspaceCopies()"
+                            aria-label="Backspace">
+                            <svg viewBox="0 0 24 24">
+                                <path d="M21 5H9l-7 7 7 7h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1z" />
+                                <line x1="17" y1="9.5" x2="12" y2="14.5" />
+                                <line x1="12" y1="9.5" x2="17" y2="14.5" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
 
-            function pressDigit(digit) {
-                const inputEl = document.getElementById('copy-count');
-                const currentStr = String(inputEl.value).trim();
+            <div class="footer-actions">
+                <button type="button" class="btn-secondary" onclick="showScreen('step_size')">Back</button>
+                <button type="button" class="btn-primary" onclick="finishWizard()">Continue</button>
+            </div>
+        </div>
+    </main>
 
-                if (overwriteOnNextDigit || currentStr === '' || currentStr === '0') {
-                    setCopiesInput(digit, false);
-                    return;
-                }
+    <!-- WALK-IN QR UPLOAD -->
+    <main id="screen-print_qr" class="screen">
+        <div class="screen-shell is-centered">
+            <div class="panel-shell">
+                <div class="split-panel">
+                    <div class="payment-info">
+                        <span class="kicker">WALK-IN UPLOAD</span>
+                        <h2>Scan to Upload PDF(s)</h2>
+                        <div id="qr-summary" class="summary-chip">Print PDF</div>
+                        <ol class="steps-list">
+                            <li><span class="step-badge">1</span><span>Scan this QR code with your phone camera</span>
+                            </li>
+                            <li><span class="step-badge">2</span><span>Select and upload one or more PDF files</span>
+                            </li>
+                            <li><span class="step-badge">3</span><span>This screen updates to payment
+                                    automatically</span></li>
+                        </ol>
+                        <button type="button" class="btn-secondary" onclick="resetKiosk()">Cancel</button>
+                    </div>
 
-                const candidate = Number(`${currentStr}${digit}`);
-                if (candidate > 500) {
-                    showCopyError('Maximum allowed is 500 copies.');
-                    return;
-                }
-                setCopiesInput(candidate, false);
-            }
+                    <div class="pay-qr-col">
+                        <div class="qr-frame">
+                            <img id="upload-qr-img" src="{{ upload_qr }}" alt="Upload QR" class="qr-img">
+                        </div>
+                        <div class="pay-qr-label">Point your phone camera here</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
 
-            function backspaceCopies() {
-                const inputEl = document.getElementById('copy-count');
-                const currentStr = String(inputEl.value).trim();
-                overwriteOnNextDigit = false;
+    <!-- PAYMENT -->
+    <main id="screen-payment" class="screen">
+        <div class="screen-shell is-centered">
+            <div class="panel-shell">
+                <div class="split-panel">
+                    <div class="payment-info">
+                        <span class="kicker">CASHLESS CHECKOUT</span>
+                        <h2>Choose Payment Method</h2>
+                        <div id="pay-summary" class="summary-chip">Print Summary</div>
+                        <div class="price-tag">₱<span id="pay-amount">0.00</span></div>
 
-                if (currentStr.length <= 1) {
-                    inputEl.value = '';
-                    showCopyError('Enter a whole number between 1 and 500.');
-                    return;
-                }
+                        <div class="pay-method-row">
+                            <button type="button" id="btn-pay-gcash" class="btn-method"
+                                onclick="selectPayMethod('gcash')">
+                                <span>GCash</span>
+                                <small>Static QR</small>
+                            </button>
+                            <button type="button" id="btn-pay-bank" class="btn-method"
+                                onclick="selectPayMethod('bank')">
+                                <span>Other Banks</span>
+                                <small>Dynamic · ₱10 min</small>
+                            </button>
+                        </div>
 
-                setCopiesInput(Number(currentStr.slice(0, -1)), false);
-            }
+                        <p id="pay-choose-hint" class="waiting-text">
+                            Select <strong>GCash</strong> or <strong>Other Banks</strong> to display the payment QR.
+                        </p>
 
-            function clearCopies() {
-                const inputEl = document.getElementById('copy-count');
-                inputEl.value = '';
-                overwriteOnNextDigit = false;
-                showCopyError('Enter a whole number between 1 and 500.');
-            }
+                        <div id="pay-gcash-panel" style="display:none;">
+                            <p class="waiting-text">
+                                Scan in <strong>GCash</strong> and enter <strong>₱<span
+                                        id="gcash-required-label">0.00</span></strong>.
+                            </p>
+                            <p class="hint">Waiting for payment confirmation…</p>
+                        </div>
 
-            function startWizard(jobType) {
-                draft.job_type = jobType;
-                setCopiesInput(1, true);
-                inLocalWizard = true;
-                showScreen('step_color');
-            }
+                        <div id="pay-bank-panel" style="display:none;">
+                            <div class="pay-note">
+                                Minimum for other banks is <strong>₱10.00</strong>. Your QR charges
+                                <strong>₱<span id="bank-charge-amount">10.00</span></strong>.
+                            </div>
+                            <p class="hint">Pre-fills amount in Maya, BPI, SeaBank, GoTyme, and supported banks.</p>
+                        </div>
 
-            function pickColor(mode) {
-                draft.color_mode = mode;
-                showScreen('step_size');
-            }
+                        <div id="pay-webhook-error" class="copy-error" style="display:none; margin-bottom:8px;"></div>
+                        <button type="button" class="btn-secondary" style="margin-top:8px;"
+                            onclick="resetKiosk()">Cancel Order</button>
+                    </div>
 
-            function pickSize(size) {
-                draft.paper_size = size;
-                setCopiesInput(1, true);
-                showScreen('step_copies');
-            }
+                    <div class="pay-qr-col">
+                        <div class="qr-frame">
+                            <div id="pay-qr-placeholder" class="pay-qr-placeholder">
+                                <svg viewBox="0 0 24 24" aria-hidden="true">
+                                    <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                                    <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                                    <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                                    <path d="M14 14h3v3h-3zM19 14h2v2M14 19h2v2M19 19h2v2" />
+                                </svg>
+                                <span>Choose GCash or Other Banks to show QR</span>
+                            </div>
+                            <img id="pay-qr-img" alt="Payment QR" class="qr-img" style="display:none;">
+                        </div>
+                        <div id="pay-qr-label" class="pay-qr-label" style="display:none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
 
-            function changeCopies(delta) {
-                const current = Number.isInteger(Number(draft.copies)) ? draft.copies : 1;
-                const next = Math.max(1, Math.min(500, current + delta));
-                setCopiesInput(next, true);
-            }
+    <!-- LOAD PAPER -->
+    <main id="screen-load_paper" class="screen">
+        <div class="status-card is-success">
+            <div class="badge-paid">Payment Confirmed</div>
+            <div class="icon-badge is-success">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 15H4a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a2 2 0 0 0-2-2h-2"
+                        fill="currentColor" fill-opacity="0.14" />
+                    <path d="M12 3v11" />
+                    <path d="m8.5 10.5 3.5 3.5 3.5-3.5" />
+                </svg>
+            </div>
+            <h2>Insert Your Bond Paper</h2>
+            <div class="spec-row">
+                <div class="spec-tile">
+                    <span class="spec-label">Sheets Needed</span>
+                    <strong class="spec-value" id="load-sheets">1</strong>
+                </div>
+                <div class="spec-tile">
+                    <span class="spec-label">Paper Size</span>
+                    <strong class="spec-value" id="load-size">A4</strong>
+                </div>
+            </div>
+            <p class="load-instructions">Load paper into the Epson rear tray before starting.</p>
+            <p class="hint" id="load-extra"></p>
+            <div style="display:flex; gap:12px; width:100%;">
+                <button type="button" id="load-cancel-btn" class="btn-secondary" style="flex:0 0 auto; min-width:170px;"
+                    onclick="cancelLoadPaper()">Cancel</button>
+                <button type="button" class="btn-success big-btn" style="flex:1;" onclick="confirmPrint()">Paper Loaded
+                    - Start
+                    Printing</button>
+            </div>
+        </div>
+    </main>
 
-            async function finishWizard() {
-                const rawVal = document.getElementById('copy-count').value;
-                if (!handleCopiesInput(rawVal)) {
-                    return;
-                }
+    <!-- PRINTING -->
+    <main id="screen-printing" class="screen">
+        <div class="status-card">
+            <div class="spinner"></div>
+            <span class="kicker">PRINTING IN PROGRESS</span>
+            <h2 id="printing-text">Printing your document…</h2>
+            <p class="hint">Please wait and do not pull the paper while printing.</p>
+        </div>
+    </main>
 
-                inLocalWizard = false;
-                const res = await fetch('/api/configure', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(draft)
-                });
-                syncUI(await res.json());
-            }
+    <!-- DONE -->
+    <main id="screen-done" class="screen">
+        <div class="status-card is-success">
+            <div class="icon-badge icon-badge-lg is-success">
+                <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9.5" fill="currentColor" fill-opacity="0.14" />
+                    <path d="m8.5 12.2 2.4 2.4 4.8-5.2" />
+                </svg>
+            </div>
+            <span class="kicker">JOB COMPLETE</span>
+            <h2 id="done-text">Printing Complete!</h2>
+            <p class="hint">Collect your printed pages from the output tray below.</p>
+        </div>
+    </main>
 
-            async function confirmPrint() {
-                const res = await fetch('/api/print/confirm', { method: 'POST' });
-                syncUI(await res.json());
-            }
+    <!-- ERROR -->
+    <main id="screen-error" class="screen">
+        <div class="status-card is-error">
+            <div class="icon-badge icon-badge-lg is-warn">
+                <svg class="ui-icon ui-icon-lg" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M10.3 3.9 2.1 18a2 2 0 0 0 1.7 3h16.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
+                        fill="currentColor" fill-opacity="0.14" />
+                    <line x1="12" y1="9" x2="12" y2="13.2" />
+                    <circle cx="12" cy="16.8" r="0.9" fill="currentColor" stroke="none" />
+                </svg>
+            </div>
+            <span class="kicker">ATTENTION NEEDED</span>
+            <h2 id="error-text">Something went wrong</h2>
+            <button type="button" class="btn-secondary" onclick="resetKiosk()">Return Home</button>
+        </div>
+    </main>
+</body>
 
-            async function resetKiosk() {
-                inLocalWizard = false;
-                const res = await fetch('/api/reset', { method: 'POST' });
-                syncUI(await res.json());
-            }
-
-            function syncUI(state) {
-                if (inLocalWizard) return;
-                const statusPill = document.getElementById('kiosk-status-pill');
-
-                if (statusPill) {
-                    const labels = {
-                        home: '● Ready',
-                        print_qr: '● Waiting for PDF',
-                        payment: '● Waiting for Payment',
-                        load_paper: '● Load Paper',
-                        printing: '● Printing...',
-                        done: '● Complete',
-                        error: '● Error'
-                    };
-                    statusPill.innerText = labels[state.screen] || 'Ready';
-                }
-                if (state.screen === 'print_qr') {
-                    document.getElementById('qr-summary').innerText = state.status_text;
-                    if (state.upload_qr && state.upload_qr !== lastUploadQr) {
-                        lastUploadQr = state.upload_qr;
-                        document.getElementById('upload-qr-img').src = 'data:image/png;base64,' + state.upload_qr;
-                    }
-                } else if (state.screen === 'payment') {
-                    document.getElementById('pay-amount').innerText = state.amount_due;
-                    document.getElementById('pay-summary').innerText = state.status_text;
-                } else if (state.screen === 'load_paper') {
-                    document.getElementById('load-sheets').innerText = state.sheets_needed;
-                    document.getElementById('load-size').innerText = state.paper_size.toUpperCase();
-                    document.getElementById('load-extra').innerText =
-                        state.job_type === 'photocopy'
-                            ? 'Ensure your document is face-down on the scanner glass before tapping Start.'
-                            : 'Align the paper guides snugly against the edges of the paper.';
-                } else if (state.screen === 'printing') {
-                    document.getElementById('printing-text').innerText = state.status_text;
-                } else if (state.screen === 'done') {
-                    document.getElementById('done-text').innerText = state.status_text;
-                } else if (state.screen === 'error') {
-                    document.getElementById('error-text').innerText = state.status_text;
-                }
-                showScreen(state.screen);
-            }
-            setInterval(async () => {
-                if (inLocalWizard) return;
-                const res = await fetch('/api/state');
-                syncUI(await res.json());
-            }, 2000);
-        </script>
-    </body>
 </html>

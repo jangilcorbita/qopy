@@ -4,3 +4,4 @@ sane-utils
 python3-venv
 curl
 chromium
+poppler-utils

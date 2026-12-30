@@ -1,5 +1,9 @@
 .venv/
 __pycache__/
 *.pyc
-uploads/
+uploads/*
+!uploads/.gitkeep
 .env
+*.zip
+cloud/node_modules/
+cloud/.wrangler/

@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>qopy. — Self-Service Print Kiosk</title>
+    <link rel="icon" href="/icons/favicon.ico?v=3" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icons/favicon.png?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=3" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="/app.css" />
+    <script type="module" src="/app.js"></script>
+</head>
+
+<body>
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Sticky Glass Navbar -->
+    <header class="navbar">
+        <div class="nav-inner">
+            <a href="#top" class="nav-brand">qopy<span class="dot">.</span></a>
+
+            <nav class="nav-links" aria-label="Primary navigation">
+                <div id="nav-indicator" class="nav-indicator" aria-hidden="true"></div>
+                <a href="#how-it-works">How It Works</a>
+                <a href="#pricing">Pricing</a>
+                <a href="#locations">Locations</a>
+                <a href="#hardware-showcase">Kiosk</a>
+            </nav>
+
+            <button type="button" id="kiosk-status-pill" class="nav-kiosk-btn" aria-label="Choose print kiosk location">
+                <span id="nav-kiosk-name">Checking kiosk…</span>
+                <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M6 9l6 6 6-6" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- HERO -->
+    <main id="top" class="hero">
+        <div class="hero-copy">
+            <div class="eyebrow" data-motion="hero" data-delay="0">
+                <span>SELF-SERVICE PRINT KIOSK · GCASH AND BANK TRANSFER</span>
+            </div>
+
+            <h1 class="hero-title" data-motion="hero" data-delay="65">
+                Print straight from your phone.<br />
+                <span class="title-accent">No USBs. Just upload and print.</span>
+            </h1>
+
+            <p class="hero-sub" data-motion="hero" data-delay="130">
+                Upload PDFs from anywhere, get ink-based pricing, pay with GCash or bank transfer, and collect your
+                pages with a 6-digit PIN at the kiosk.
+            </p>
+
+            <div class="hero-tagline" data-motion="hero" data-delay="180">
+                “qopy mo, qopy ko, qopy nating lahat!”
+            </div>
+
+            <div class="hero-rates" data-motion="hero" data-delay="230">
+                <div class="rate-stat">
+                    <span class="rate-stat-label">BLACK AND WHITE</span>
+                    <strong class="rate-stat-val">₱2 - ₱5 / pg</strong>
+                </div>
+                <div class="rate-stat">
+                    <span class="rate-stat-label">FULL COLOR</span>
+                    <strong class="rate-stat-val">₱5 - ₱12 / pg</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interactive Print Card -->
+        <section id="kiosk-card" class="app-card-wrap" data-motion="hero" data-delay="145">
+            <div class="box spotlight-card">
+                <div class="top-row">
+                    <div id="card-kiosk-kicker" class="card-kicker">ADVANCE PAY</div>
+                    <div id="ws-pill" class="pill">Connecting…</div>
+                </div>
+                <div id="mode-subtitle" class="sub">Upload from anywhere, release with a 6-digit PIN</div>
+
+                <div id="tab-bar" class="tab-bar" role="tablist">
+                    <div id="tab-indicator" class="tab-indicator" aria-hidden="true"></div>
+                    <button type="button" id="tab-new" class="tab-btn active" role="tab" aria-selected="true">New
+                        Print</button>
+                    <button type="button" id="tab-track" class="tab-btn" role="tab" aria-selected="false">
+                        <span>Track Order</span>
+                        <span id="recent-count-badge" class="tab-count" style="display:none;">0</span>
+                    </button>
+                </div>
+
+                <!-- NEW PRINT -->
+                <div id="panel-new">
+                    <form id="order-form" autocomplete="off">
+                        <div id="selected-kiosk-bar" class="kiosk-target-bar">
+                            <div class="kiosk-target-info">
+                                <span class="kiosk-target-label">KIOSK</span>
+                                <div class="kiosk-target-name-row">
+                                    <strong id="card-kiosk-name">Loading kiosk…</strong>
+                                </div>
+                                <span id="card-kiosk-loc" class="kiosk-target-loc"></span>
+                            </div>
+                            <button type="button" id="change-kiosk-btn" class="kiosk-change-btn">Switch</button>
+                        </div>
+
+                        <label>PDF Document(s)</label>
+                        <input id="pdf-input" type="file" accept=".pdf,application/pdf" multiple hidden />
+                        <button type="button" id="add-files-btn" class="file-drop-btn">
+                            <span class="file-drop-title">+ Drop PDFs here or click to browse</span>
+                            <small>Up to 20 PDFs · 50 MB total · Merged in order</small>
+                        </button>
+
+                        <div id="file-queue" class="file-queue" style="display:none;"></div>
+                        <div id="queue-summary" class="queue-summary" style="display:none;"></div>
+
+                        <div id="advance-fields">
+                            <label for="color-mode">Color Mode</label>
+                            <select id="color-mode" name="color_mode">
+                                <option value="bw">Black and White (₱2-₱5/page by ink)</option>
+                                <option value="color">Colored (₱5-₱12/page by ink)</option>
+                            </select>
+
+                            <div class="two-col">
+                                <div>
+                                    <label for="paper-size">Paper Size</label>
+                                    <select id="paper-size" name="paper_size">
+                                        <option value="a4">A4</option>
+                                        <option value="short">Short (Letter)</option>
+                                        <option value="long">Long (Legal)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="copies-input">Copies</label>
+                                    <input id="copies-input" type="number" name="copies" value="1" min="1" max="500"
+                                        required />
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="submit-btn" type="submit" disabled>Upload and Calculate Price</button>
+                    </form>
+
+                    <div id="error" class="err"></div>
+                    <div id="result" class="card" style="display:none;"></div>
+                </div>
+
+                <!-- TRACK ORDER -->
+                <div id="panel-track" style="display:none;">
+                    <form id="track-form" autocomplete="off">
+                        <label for="track-input">Order Code or Order Link</label>
+                        <div class="track-row">
+                            <input id="track-input" type="text" placeholder="e.g. QPY-8EE6546E" spellcheck="false"
+                                required />
+                            <button id="track-btn" type="submit" class="track-submit">Track</button>
+                        </div>
+                        <p class="track-hint">Check your order status on any device with your 8-character Order Code or
+                            tracking link.</p>
+                    </form>
+                    <div id="track-error" class="err"></div>
+
+                    <div id="recent-orders-wrap" class="recent-wrap" style="display:none;">
+                        <div class="recent-header">
+                            <span>Recent Orders on This Device</span>
+                            <button type="button" id="clear-recent-btn" class="text-btn">Clear</button>
+                        </div>
+                        <div id="recent-orders-list" class="recent-list"></div>
+                    </div>
+                </div>
+
+                <div id="health-bar" class="health" style="display:none;"></div>
+            </div>
+        </section>
+    </main>
+
+    <!-- HOW IT WORKS -->
+    <section id="how-it-works" class="section" data-motion="reveal">
+        <div class="section-head">
+            <span class="section-kicker">HOW IT WORKS</span>
+            <h2>From PDF to paper in four steps.</h2>
+            <p>Upload ahead of time from your dorm or scan directly at the machine.</p>
+        </div>
+
+        <div class="workflow-shell">
+            <div class="workflow-rail" aria-hidden="true">
+                <div id="workflow-rail-fill" class="workflow-rail-fill"></div>
+            </div>
+
+            <div class="steps-grid">
+                <article class="feature-card spotlight-card" data-motion="stagger-item">
+                    <div class="step-num">01</div>
+                    <h3>Upload and Merge</h3>
+                    <p>Pick up to 20 PDF files. Multiple PDFs merge automatically in your chosen order before upload.
+                    </p>
+                </article>
+
+                <article class="feature-card spotlight-card" data-motion="stagger-item">
+                    <div class="step-num">02</div>
+                    <h3>Ink-Coverage Quote</h3>
+                    <p>Every page is scanned at 72 DPI so plain text stays at light rates and graphic-heavy slides are
+                        priced fairly.</p>
+                </article>
+
+                <article class="feature-card spotlight-card" data-motion="stagger-item">
+                    <div class="step-num">03</div>
+                    <h3>Pay via GCash or Bank</h3>
+                    <p>Pay with GCash or supported banks (Maya, BPI, SeaBank, GoTyme). Your order updates once payment
+                        clears.</p>
+                </article>
+
+                <article class="feature-card spotlight-card" data-motion="stagger-item">
+                    <div class="step-num">04</div>
+                    <h3>Redeem PIN and Collect</h3>
+                    <p>Enter your 6-digit PIN at the touchscreen, load your paper, and collect your print. Files delete
+                        right after.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <!-- PRICING -->
+    <section id="pricing" class="section" data-motion="reveal">
+        <div class="section-head">
+            <span class="section-kicker">PRICING</span>
+            <h2>Priced by ink coverage.</h2>
+            <p>Pages under 18% ink coverage use Light rates. Dense charts, photos, or dark slides use Heavy rates.</p>
+        </div>
+
+        <div class="pricing-grid">
+            <div class="price-card spotlight-card" data-motion="stagger-item">
+                <div class="price-card-head">
+                    <span class="price-badge">Black and White</span>
+                    <span class="price-range">₱2 - ₱5 / page</span>
+                </div>
+                <div class="price-rows">
+                    <div class="price-row"><span>Light Ink · A4 / Short</span><strong>₱2</strong></div>
+                    <div class="price-row"><span>Light Ink · Long (Legal)</span><strong>₱3</strong></div>
+                    <div class="price-row"><span>Heavy Ink · A4 / Short</span><strong>₱4</strong></div>
+                    <div class="price-row"><span>Heavy Ink · Long (Legal)</span><strong>₱5</strong></div>
+                    <div class="price-row muted"><span>Walk-In Photocopy (A4/Short · Long)</span><strong>₱3 ·
+                            ₱4</strong></div>
+                </div>
+            </div>
+
+            <div class="price-card featured spotlight-card" data-motion="stagger-item">
+                <div class="price-card-head">
+                    <span class="price-badge accent">Full Color</span>
+                    <span class="price-range">₱5 - ₱12 / page</span>
+                </div>
+                <div class="price-rows">
+                    <div class="price-row"><span>Light Ink · A4 / Short</span><strong>₱5</strong></div>
+                    <div class="price-row"><span>Light Ink · Long (Legal)</span><strong>₱7</strong></div>
+                    <div class="price-row"><span>Heavy Ink · A4 / Short</span><strong>₱10</strong></div>
+                    <div class="price-row"><span>Heavy Ink · Long (Legal)</span><strong>₱12</strong></div>
+                    <div class="price-row muted"><span>Walk-In Photocopy (A4/Short · Long)</span><strong>₱6 ·
+                            ₱8</strong></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-strip" data-motion="stagger-item">
+            <div class="strip-item">
+                <span class="strip-label">Accepted Payments</span>
+                <span class="strip-val">GCash · Maya · BPI · SeaBank · GoTyme</span>
+            </div>
+            <div class="strip-divider"></div>
+            <div class="strip-item">
+                <span class="strip-label">Paper Sizes</span>
+                <span class="strip-val">A4 · Short (8.5x11) · Long (8.5x13)</span>
+            </div>
+            <div class="strip-divider"></div>
+            <div class="strip-item">
+                <span class="strip-label">Active Unit</span>
+                <span id="live-kiosk-badge" class="strip-val mono">kiosk-01 · Checking…</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- KIOSK LOCATOR MAP -->
+    <section id="locations" class="section locations-section" data-motion="reveal">
+        <div class="section-head locations-head">
+            <div>
+                <span class="section-kicker">KIOSK LOCATIONS</span>
+                <h2>Pick the qopy unit nearest you.</h2>
+                <p>Select any online kiosk below or on the map to send your next PDF upload and 6-digit PIN to that
+                    printer.</p>
+            </div>
+            <button type="button" id="locate-me-btn" class="locate-btn">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
+                </svg>
+                <span>Sort by Nearest</span>
+            </button>
+        </div>
+
+        <div class="locations-grid">
+            <div id="kiosk-directory" class="kiosk-directory">
+                <div class="kiosk-dir-empty">Loading kiosks…</div>
+            </div>
+            <div class="map-shell">
+                <div id="kiosk-map" class="kiosk-map"></div>
+                <div id="map-fallback" class="map-fallback">
+                    <div class="map-fallback-inner">
+                        <span class="section-kicker">KIOSK MAP</span>
+                        <p id="map-fallback-text">Interactive map loads when scrolled into view.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HARDWARE SHOWCASE -->
+    <section id="hardware-showcase" class="scroll-stage" aria-label="Epson EcoTank L3210 interactive showcase">
+        <div class="scroll-stage-sticky">
+            <div class="stage-mobile-header" aria-hidden="true">
+                <span class="mobile-kicker">EPSON ECOTANK L3210</span>
+                <div class="mobile-steps">
+                    <span class="mobile-dot active"></span>
+                    <span class="mobile-dot"></span>
+                    <span class="mobile-dot"></span>
+                    <span class="mobile-dot"></span>
+                    <span id="stage-mobile-step" class="mobile-step-num">01 / 04</span>
+                </div>
+            </div>
+
+            <div class="stage-canvas-wrap">
+                <canvas id="stage-canvas" class="stage-canvas"></canvas>
+            </div>
+
+            <div class="stage-edge-blend stage-edge-top" aria-hidden="true"></div>
+            <div class="stage-edge-blend stage-edge-bottom" aria-hidden="true"></div>
+            <div class="stage-vignette" aria-hidden="true"></div>
+            <div class="stage-side-scrim" aria-hidden="true"></div>
+
+            <div id="stage-loader" class="stage-loader" role="status" aria-live="polite">
+                <div class="stage-spinner"></div>
+                <div class="stage-loader-meta">
+                    <span class="stage-loader-label">LOADING HARDWARE PREVIEW</span>
+                    <span id="stage-loader-pct" class="stage-loader-pct">0%</span>
+                </div>
+            </div>
+
+            <div class="stage-beats">
+                <div class="stage-beat beat-center" data-start="0" data-end="0.22">
+                    <span class="stage-tag">EPSON ECOTANK L3210</span>
+                    <h2>Meet the kiosk behind qopy<span class="dot">.</span></h2>
+                    <p>Built on an Epson EcoTank L3210 with self-service cloud printing.</p>
+                </div>
+
+                <div class="stage-beat beat-left" data-start="0.26" data-end="0.50">
+                    <span class="stage-tag">01 · INK COVERAGE</span>
+                    <h2>Priced by ink, not flat rates.</h2>
+                    <p>Each page is scanned at 72 DPI so plain text stays light-rate and heavy graphics are quoted
+                        fairly.</p>
+                </div>
+
+                <div class="stage-beat beat-right" data-start="0.56" data-end="0.80">
+                    <span class="stage-tag">02 · CASHLESS PAYMENT</span>
+                    <h2>Pay on your phone, get your PIN.</h2>
+                    <p>Pay via GCash or supported banks. Your 6-digit release PIN appears once payment clears.</p>
+                </div>
+
+                <div class="stage-beat beat-center beat-final" data-start="0.84" data-end="1">
+                    <div class="beat-final-copy">
+                        <span class="stage-tag">03 · START PRINTING</span>
+                        <h2>qopy mo, qopy ko, qopy nating lahat.</h2>
+                    </div>
+                    <a href="#kiosk-card" id="stage-cta-btn" class="stage-cta-btn">Upload Your PDF ↑</a>
+                </div>
+            </div>
+
+            <div class="stage-hairline" aria-hidden="true">
+                <div id="stage-progress-fill" class="stage-hairline-fill"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-brand">qopy<span class="dot">.</span> <span>Self-Service Print Kiosk</span></div>
+            <div class="footer-note">Uploaded PDFs are deleted right after printing or after 30 minutes of inactivity.
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

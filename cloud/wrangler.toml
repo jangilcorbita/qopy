@@ -1,0 +1,41 @@
+name = "print"
+main = "src/index.js"
+compatibility_date = "2025-05-01"
+
+[assets]
+directory = "./public"
+
+[vars]
+DEFAULT_KIOSK_ID = "kiosk-01"
+ALLOW_TEST_PAY = "false"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "qopy-db"
+database_id = "4f2864d9-5d02-4e3b-9406-cba2e81c15c1"
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "qopy-pdfs"
+
+[[durable_objects.bindings]]
+name = "KIOSK_HUB"
+class_name = "KioskHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["KioskHub"]
+
+[[ratelimits]]
+name = "UPLOAD_LIMITER"
+namespace_id = "1001"
+[ratelimits.simple]
+limit = 10
+period = 60
+
+[[ratelimits]]
+name = "TRACK_LIMITER"
+namespace_id = "1002"
+[ratelimits.simple]
+limit = 30
+period = 60

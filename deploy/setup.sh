@@ -1,38 +1,149 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
+# Provision a qopy Raspberry Pi kiosk unit.
+# One-command zero-touch usage for a new unit:
+#   QOPY_KIOSK_ID="kiosk-02" \
+#   QOPY_CLOUD_URL="https://your-domain.com" \
+#   QOPY_PI_SECRET="unique-secret-for-kiosk-02" \
+#   QOPY_QRPH_ACCOUNT="..." \
+#   QOPY_QRPH_SUFFIX="..." \
+#   ./deploy/setup.sh
+#
+# Pass --force-env to overwrite an existing /etc/qopy.env.
+
+FORCE_ENV=0
+for arg in "$@"; do
+    case "$arg" in
+        --force-env) FORCE_ENV=1 ;;
+        *)
+            echo "ERROR: Unknown option '$arg'. Supported: --force-env"
+            exit 1
+            ;;
+    esac
+done
+
+TARGET_USER="${SUDO_USER:-$(id -un)}"
+if [ "$TARGET_USER" = "root" ]; then
+    echo "ERROR: Do not run as root directly. Log in as your desktop user and run: ./deploy/setup.sh"
+    exit 1
+fi
+
+TARGET_HOME="$(getent passwd "$TARGET_USER" | cut -d: -f6)"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="$(dirname "$SCRIPT_DIR")"
-CURRENT_USER="$(whoami)"
+
+run_as_user() {
+    if [ "$(id -un)" = "$TARGET_USER" ]; then
+        "$@"
+    else
+        sudo -u "$TARGET_USER" -H "$@"
+    fi
+}
+
 chmod +x "$SCRIPT_DIR/setup.sh"
+echo " Provisioning qopy kiosk"
+echo "   Repo : $REPO_DIR"
+echo "   User : $TARGET_USER ($TARGET_HOME)"
 
-echo "Provisioning qopy kiosk from: $REPO_DIR (user: $CURRENT_USER)"
+# System Packages
+echo "Installing APT packages"
+sudo apt-get update
+mapfile -t APT_PKGS < <(grep -Ev '^\s*(#|$)' "$REPO_DIR/apt-packages.txt")
 
-# Install packages
-sudo apt update
-sudo xargs -a "$REPO_DIR/apt-packages.txt" apt install -y
+RESOLVED_PKGS=()
+for pkg in "${APT_PKGS[@]}"; do
+    if [ "$pkg" = "chromium" ] && ! apt-cache show chromium >/dev/null 2>&1; then
+        RESOLVED_PKGS+=("chromium-browser")
+    else
+        RESOLVED_PKGS+=("$pkg")
+    fi
+done
+sudo apt-get install -y "${RESOLVED_PKGS[@]}"
 
-# Enable CUPS and grant printer admin permissions
-sudo usermod -a -G lpadmin "$CURRENT_USER"
+# Hardware Groups (CUPS printing + SANE scanning) and Services
+echo "Configuring printer and scanner permissions"
+for grp in lpadmin lp scanner; do
+    if getent group "$grp" >/dev/null 2>&1; then
+        sudo usermod -aG "$grp" "$TARGET_USER" || true
+    fi
+done
 sudo systemctl enable --now cups
 
-# Python virtual environment
+# Directories and Python Virtual Environment
+echo "Setting up Python .venv and directories"
+run_as_user mkdir -p "$REPO_DIR/uploads"
 if [ ! -d "$REPO_DIR/.venv" ]; then
-    python3 -m venv "$REPO_DIR/.venv"
+    run_as_user python3 -m venv "$REPO_DIR/.venv"
+    run_as_user "$REPO_DIR/.venv/bin/pip" install --upgrade pip
 fi
-"$REPO_DIR/.venv/bin/pip" install -r "$REPO_DIR/requirements.txt"
+run_as_user "$REPO_DIR/.venv/bin/pip" install --prefer-binary -r "$REPO_DIR/requirements.txt"
 
-# Enable systemd service
-sudo tee /etc/systemd/system/qopy.service > /dev/null <<SERVICE
+# Per-Unit Environment File (/etc/qopy.env)
+echo "Checking /etc/qopy.env..."
+if [ ! -f /etc/qopy.env ] || [ "$FORCE_ENV" -eq 1 ]; then
+    {
+        printf '# Per-unit qopy configuration\n'
+        printf 'QOPY_KIOSK_ID=%s\n' "${QOPY_KIOSK_ID:-kiosk-01}"
+        printf 'QOPY_PRINTER_NAME=%s\n' "${QOPY_PRINTER_NAME:-Epson_L3210}"
+        printf 'QOPY_DRY_RUN=%s\n' "${QOPY_DRY_RUN:-false}"
+        printf 'QOPY_CLOUD_URL=%s\n' "${QOPY_CLOUD_URL:-}"
+        printf 'QOPY_PI_SECRET=%s\n' "${QOPY_PI_SECRET:-}"
+        printf 'QOPY_QRPH_ACCOUNT=%s\n' "${QOPY_QRPH_ACCOUNT:-}"
+        printf 'QOPY_QRPH_SUFFIX=%s\n' "${QOPY_QRPH_SUFFIX:-}"
+    } | sudo tee /etc/qopy.env >/dev/null
+    sudo chmod 600 /etc/qopy.env
+    echo "      Wrote /etc/qopy.env (chmod 600)."
+else
+    echo "      Keeping existing /etc/qopy.env (use --force-env to overwrite)."
+fi
+
+# Read configured unit ID and printer name safely
+UNIT_KIOSK_ID="$(sudo grep -E '^QOPY_KIOSK_ID=' /etc/qopy.env 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '[:space:]' || true)"
+UNIT_KIOSK_ID="${UNIT_KIOSK_ID:-kiosk-01}"
+PRINTER_NAME="$(sudo grep -E '^QOPY_PRINTER_NAME=' /etc/qopy.env 2>/dev/null | tail -n1 | cut -d= -f2- | tr -d '[:space:]' || true)"
+PRINTER_NAME="${PRINTER_NAME:-Epson_L3210}"
+
+# Auto-Register Connected Epson USB Printer in CUPS
+echo "Checking CUPS printer queue ($PRINTER_NAME)"
+if lpstat -p "$PRINTER_NAME" >/dev/null 2>&1; then
+    echo "      CUPS queue '$PRINTER_NAME' already configured."
+else
+    USB_URI="$(sudo lpinfo -v 2>/dev/null | awk '/usb:\/\/EPSON/ {print $2; exit}' || true)"
+    ESCPR_PPD="$(sudo lpinfo -m 2>/dev/null | awk 'tolower($0) ~ /l3210/ {print $1; exit}' || true)"
+    if [ -z "$ESCPR_PPD" ]; then
+        ESCPR_PPD="$(sudo lpinfo -m 2>/dev/null | awk '/escpr/ && tolower($0) ~ /epson/ {print $1; exit}' || true)"
+    fi
+
+    if [ -n "$USB_URI" ] && [ -n "$ESCPR_PPD" ]; then
+        echo "      Found Epson USB printer: $USB_URI"
+        echo "      Using driver PPD: $ESCPR_PPD"
+        sudo lpadmin -p "$PRINTER_NAME" -E -v "$USB_URI" -m "$ESCPR_PPD"
+        sudo lpadmin -d "$PRINTER_NAME"
+        sudo cupsenable "$PRINTER_NAME"
+        sudo cupsaccept "$PRINTER_NAME"
+        echo "      Registered CUPS queue '$PRINTER_NAME'."
+    else
+        echo "      NOTE: Epson USB printer not detected right now. Plug it in later and re-run setup.sh"
+        echo "            (or configure via http://localhost:631 -> queue name: $PRINTER_NAME)."
+    fi
+fi
+
+# Systemd Units
+echo "Installing systemd services"
+sudo tee /etc/systemd/system/qopy.service >/dev/null <<SERVICE
 [Unit]
-Description=qopy ko, qopy mo, qopy nating lahat!
-After=local-fs.target
+Description=qopy Self-Service Print Kiosk
+After=network-online.target cups.service
+Wants=network-online.target cups.service
 
 [Service]
 Type=simple
-User=$CURRENT_USER
+User=$TARGET_USER
 WorkingDirectory=$REPO_DIR
-ExecStart="$REPO_DIR/.venv/bin/python" "$REPO_DIR/app.py"
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=/etc/qopy.env
+ExecStart="$REPO_DIR/.venv/bin/gunicorn" -w 1 --threads 4 -b 127.0.0.1:5000 app:app
 Restart=always
 RestartSec=3
 
@@ -40,56 +151,100 @@ RestartSec=3
 WantedBy=multi-user.target
 SERVICE
 
-sudo systemctl daemon-reload
-sudo systemctl enable qopy.service
-sudo systemctl restart qopy.service
-
-# Install cloudflared
-if ! command -v cloudflared > /dev/null 2>&1; then
-    ARCH="$(dpkg --print-architecture)"
-    curl -L "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-${ARCH}.deb" -o /tmp/cloudflared.deb
-    sudo dpkg -i /tmp/cloudflared.deb
-    rm -f /tmp/cloudflared.deb
-fi
-
-# Enable Cloudflare
-CLOUDFLARED_BIN="$(command -v cloudflared)"
-sudo tee /etc/systemd/system/qopy-tunnel.service > /dev/null <<TUNNEL
+sudo tee /etc/systemd/system/qopy-worker.service >/dev/null <<WORKER
 [Unit]
-Description=qopy Cloudflare HTTPS Tunnel
-After=network-online.target qopy.service
+Description=qopy Cloud Ink-Pricing Worker
+After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-User=$CURRENT_USER
-ExecStart=/bin/bash -c 'rm -f /tmp/qopy_tunnel.log && exec $CLOUDFLARED_BIN tunnel --url http://localhost:5000 > /tmp/qopy_tunnel.log 2>&1'
+User=$TARGET_USER
+WorkingDirectory=$REPO_DIR
+Environment=PYTHONUNBUFFERED=1
+EnvironmentFile=/etc/qopy.env
+Nice=10
+ExecStart="$REPO_DIR/.venv/bin/python" "$REPO_DIR/cloud_worker.py"
 Restart=always
-RestartSec=5
+RestartSec=3
 
 [Install]
 WantedBy=multi-user.target
-TUNNEL
+WORKER
 
 sudo systemctl daemon-reload
-sudo systemctl enable qopy-tunnel.service
-sudo systemctl restart qopy-tunnel.service
+sudo systemctl enable qopy.service qopy-worker.service
+sudo systemctl restart qopy.service qopy-worker.service
 
-# Configure labwc autostart
-mkdir -p "$HOME/.config/labwc"
-cat <<AUTOSTART > "$HOME/.config/labwc/autostart"
-bash -c 'until curl -s http://localhost:5000/kiosk > /dev/null; do sleep 1; done; for i in {1..15}; do grep -q "trycloudflare.com" /tmp/qopy_tunnel.log 2>/dev/null && break; sleep 1; done; $BROWSER_BIN --kiosk --noerrdialogs --disable-infobars --incognito --password-store=basic http://localhost:5000/kiosk' &
+# Chromium Kiosk Autostart
+echo "Configuring Chromium kiosk autostart"
+BROWSER_BIN="$(command -v chromium || command -v chromium-browser || true)"
+if [ -z "$BROWSER_BIN" ]; then
+    echo "ERROR: Neither 'chromium' nor 'chromium-browser' found in PATH."
+    exit 1
+fi
+
+if ! command -v labwc >/dev/null 2>&1; then
+    echo "  WARNING: 'labwc' compositor not detected. Autostart targets Raspberry Pi OS Desktop (labwc)."
+fi
+
+AUTOSTART_DIR="$TARGET_HOME/.config/labwc"
+AUTOSTART_FILE="$AUTOSTART_DIR/autostart"
+run_as_user mkdir -p "$AUTOSTART_DIR"
+run_as_user touch "$AUTOSTART_FILE"
+
+# Strip any previous qopy-kiosk block so re-runs stay idempotent without wiping other entries
+TMP_AUTOSTART="$(mktemp)"
+awk '
+    /^# >>> qopy-kiosk >>>$/ { skip=1; next }
+    /^# <<< qopy-kiosk <<<$/ { skip=0; next }
+    !skip { print }
+' "$AUTOSTART_FILE" > "$TMP_AUTOSTART"
+
+if command -v lwrespawn >/dev/null 2>&1; then
+    KIOSK_LAUNCH="bash -c 'until curl -fsS http://127.0.0.1:5000/kiosk >/dev/null; do sleep 1; done; exec lwrespawn $BROWSER_BIN --kiosk --disable-pinch --overscroll-history-navigation=0 --noerrdialogs --disable-infobars --no-first-run --incognito --disable-session-crashed-bubble --disable-features=Translate --check-for-update-interval=31536000 --password-store=basic http://127.0.0.1:5000/kiosk' &"
+else
+    KIOSK_LAUNCH="bash -c 'until curl -fsS http://127.0.0.1:5000/kiosk >/dev/null; do sleep 1; done; while true; do $BROWSER_BIN --kiosk --disable-pinch --overscroll-history-navigation=0 --noerrdialogs --disable-infobars --no-first-run --incognito --disable-session-crashed-bubble --disable-features=Translate --check-for-update-interval=31536000 --password-store=basic http://127.0.0.1:5000/kiosk; sleep 2; done' &"
+fi
+
+cat <<AUTOSTART >> "$TMP_AUTOSTART"
+# >>> qopy-kiosk >>>
+$KIOSK_LAUNCH
+# <<< qopy-kiosk <<<
 AUTOSTART
 
-# Enable Desktop Autologin and disable screen blanking
-sudo raspi-config nonint do_boot_behaviour B4
-sudo raspi-config nonint do_blanking 1 || true
+sudo install -m 644 -o "$TARGET_USER" -g "$TARGET_USER" "$TMP_AUTOSTART" "$AUTOSTART_FILE"
+rm -f "$TMP_AUTOSTART"
 
-echo "Done! Live tunnel URL:"
-sleep 4
-TUNNEL_URL="$(grep -oE 'https://[a-zA-Z0-9-]+\.trycloudflare\.com' /tmp/qopy_tunnel.log 2>/dev/null | head -n 1 || true)"
-if [ -n "$TUNNEL_URL" ]; then
-    echo "$TUNNEL_URL"
-else
-    echo "(Still connecting—check /tmp/qopy_tunnel.log in a few seconds)"
+# Display and Boot Settings
+echo "Configuring kiosk display settings"
+if command -v raspi-config >/dev/null 2>&1; then
+    sudo raspi-config nonint do_boot_behaviour B4 || true
+    sudo raspi-config nonint do_blanking 1 || true
 fi
+
+# Final Verification
+echo ""
+echo " qopy provisioning complete!"
+printf "  Kiosk ID            : %s\n" "$UNIT_KIOSK_ID"
+printf "  Printer queue       : %s\n" "$PRINTER_NAME"
+printf "  qopy.service        : %s\n" "$(sudo systemctl is-active qopy.service || true)"
+printf "  qopy-worker.service : %s\n" "$(sudo systemctl is-active qopy-worker.service || true)"
+printf "  cups.service        : %s\n" "$(sudo systemctl is-active cups.service || true)"
+
+if [ ! -f "$REPO_DIR/static/qr_emblem.png" ]; then
+    echo "  WARNING: Missing $REPO_DIR/static/qr_emblem.png"
+fi
+
+if ! sudo grep -qE '^QOPY_CLOUD_URL=.+' /etc/qopy.env || ! sudo grep -qE '^QOPY_PI_SECRET=.+' /etc/qopy.env || ! sudo grep -qE '^QOPY_QRPH_ACCOUNT=.+' /etc/qopy.env || ! sudo grep -qE '^QOPY_QRPH_SUFFIX=.+' /etc/qopy.env; then
+    echo ""
+    echo "  ACTION REQUIRED:"
+    echo "    1. Edit /etc/qopy.env with your unit's credentials:"
+    echo "         sudo nano /etc/qopy.env"
+    echo "    2. Restart services:"
+    echo "         sudo systemctl restart qopy.service qopy-worker.service"
+fi
+
+echo ""
+echo "  Reboot to apply group changes and launch kiosk mode:"
+echo "  sudo reboot"
