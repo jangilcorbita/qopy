@@ -1,0 +1,9 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /ws
+Disallow: /pay.html
+Disallow: /frames-hd/
+Disallow: /frames-sm/
+
+Sitemap: https://print.qopy.workers.dev/sitemap.xml

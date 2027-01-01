@@ -11,12 +11,21 @@ let lastActivityAt = Date.now();
 let loadPaperIsCloud = false;
 let walkinCancelArmed = false;
 let lastStateVersion = null;
+let isDryRun = false;
+let printerHealthy = true;
+let printerWarning = '';
 
 let wizardBusy = false;
 let payMethodBusy = false;
 let confirmBusy = false;
 let resetBusy = false;
 let pollBusy = false;
+
+let printActionBusy = false;
+let pauseRequested = false;
+let pausedCanReleasePin = false;
+let pausedCancelArmed = false;
+const PAUSED_IDLE_MS = 300_000;
 
 const IDLE_TIMEOUT_MS = 180_000;
 const LOAD_PAPER_CLOUD_IDLE_MS = 300_000;
@@ -34,6 +43,7 @@ const STATUS_META = {
     printing: { label: 'Printing…', tone: 'is-active' },
     done: { label: 'Complete', tone: 'is-done' },
     error: { label: 'Error', tone: 'is-error' },
+    print_paused: { label: 'Print Paused', tone: 'is-error' },
 };
 
 const $ = (id) => document.getElementById(id);
@@ -42,22 +52,41 @@ const $ = (id) => document.getElementById(id);
     document.addEventListener(evt, () => { lastActivityAt = Date.now(); }, { passive: true });
 });
 
-function showScreen(name) {
-    if (name !== currentScreen) {
-        currentScreen = name;
-        lastActivityAt = Date.now();
-        walkinCancelArmed = false;
-    }
+function syncHomeCardsAvailability() {
+    const blocked = !printerHealthy;
+    document.querySelectorAll('#screen-home .home-card').forEach((card) => {
+        card.classList.toggle('is-disabled', blocked);
+        card.setAttribute('aria-disabled', String(blocked));
+        card.querySelectorAll('button').forEach((btn) => {
+            btn.disabled = blocked;
+        });
+    });
+}
 
-    document.querySelectorAll('.screen').forEach((s) => s.classList.remove('active'));
+function showScreen(name) {
     const el = $(`screen-${name}`);
-    if (el) el.classList.add('active');
+    const alreadyActive = name === currentScreen && el && el.classList.contains('active');
+
+    if (!alreadyActive) {
+        if (name !== currentScreen) {
+            currentScreen = name;
+            lastActivityAt = Date.now();
+            walkinCancelArmed = false;
+            pausedCancelArmed = false;
+        }
+        document.querySelectorAll('.screen.active').forEach((s) => {
+            if (s !== el) s.classList.remove('active');
+        });
+        if (el) el.classList.add('active');
+    }
 
     const pill = $('kiosk-status-pill');
     if (pill) {
         const meta = STATUS_META[name] || STATUS_META.home;
-        pill.innerText = meta.label;
-        pill.className = `status-pill ${meta.tone}`;
+        const label = isDryRun ? `${meta.label} · DRY RUN` : meta.label;
+        const nextClass = `status-pill ${meta.tone}`;
+        if (pill.innerText !== label) pill.innerText = label;
+        if (pill.className !== nextClass) pill.className = nextClass;
     }
 }
 
@@ -76,12 +105,12 @@ function updateColorStepCopy() {
     if (bwRate) {
         bwRate.innerHTML = isCopy
             ? '<strong>₱3</strong> Short / A4 · <strong>₱4</strong> Long'
-            : '<strong>₱2-₱5</strong> / page (by ink)';
+            : '<strong>₱2-₱5</strong> / page · by ink';
     }
     if (colorRate) {
         colorRate.innerHTML = isCopy
             ? '<strong>₱6</strong> Short / A4 · <strong>₱8</strong> Long'
-            : '<strong>₱5-₱12</strong> / page (by ink)';
+            : '<strong>₱5-₱12</strong> / page · by ink';
     }
 }
 
@@ -126,6 +155,7 @@ function renderPin() {
 }
 
 function openPinScreen() {
+    if (!printerHealthy) return;
     pinBuffer = '';
     $('pin-error').style.display = 'none';
     renderPin();
@@ -243,6 +273,7 @@ function clearCopies() {
 
 // WIZARD
 function startWizard(jobType) {
+    if (!printerHealthy) return;
     draft.job_type = jobType;
     setCopiesInput(1, true);
     updateColorStepCopy();
@@ -336,6 +367,80 @@ async function confirmPrint() {
     }
 }
 
+const PAUSE_TITLES = {
+    jam: 'Paper Jam Detected',
+    media_empty: 'Printer Out of Paper',
+    ink: 'Ink or Maintenance Alert',
+    cover: 'Printer Cover Open',
+    offline: 'Printer Disconnected',
+    power_loss: 'Kiosk Restarted Mid-Job',
+    user_paused: 'Print Paused',
+    cancelled: 'Print Job Cancelled',
+    stalled: 'Printer Not Responding',
+    paused: 'Printer Queue Paused',
+    error: 'Printer Error',
+};
+
+async function pauseActivePrint() {
+    if (printActionBusy) return;
+    printActionBusy = true;
+    const btn = $('btn-pause-print');
+    if (btn) btn.disabled = true;
+    try {
+        const res = await fetch('/api/print/pause', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ force: pauseRequested }),
+        });
+        if (res.ok) syncUI(await res.json());
+    } catch { }
+    finally {
+        printActionBusy = false;
+        if (btn) btn.disabled = false;
+    }
+}
+
+async function resumePausedJob() {
+    if (printActionBusy) return;
+    printActionBusy = true;
+    const errEl = $('paused-error');
+    if (errEl) errEl.style.display = 'none';
+    try {
+        const res = await fetch('/api/print/resume', { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            if (errEl) {
+                errEl.innerText = data.error || 'Could not resume print.';
+                errEl.style.display = 'block';
+            }
+            return;
+        }
+        syncUI(data);
+    } catch {
+        if (errEl) {
+            errEl.innerText = 'Connection error. Please try again.';
+            errEl.style.display = 'block';
+        }
+    } finally {
+        printActionBusy = false;
+    }
+}
+
+async function cancelPausedJob() {
+    const btn = $('btn-paused-cancel');
+    if (!pausedCanReleasePin && !pausedCancelArmed) {
+        pausedCancelArmed = true;
+        if (btn) btn.innerText = 'Tap Again to End Job';
+        setTimeout(() => {
+            pausedCancelArmed = false;
+            if (btn && !pausedCanReleasePin) btn.innerText = 'End Job';
+        }, 4000);
+        return;
+    }
+    pausedCancelArmed = false;
+    await resetKiosk();
+}
+
 async function cancelLoadPaper() {
     const cancelBtn = $('load-cancel-btn');
     if (!loadPaperIsCloud && !walkinCancelArmed) {
@@ -360,6 +465,8 @@ async function resetKiosk() {
     activePayMethod = null;
     loadPaperIsCloud = false;
     walkinCancelArmed = false;
+    pausedCancelArmed = false;
+    pauseRequested = false;
     lastStateVersion = null;
     try {
         const res = await fetch('/api/reset', { method: 'POST' });
@@ -375,6 +482,9 @@ function renderPayment(state) {
     const method = state.payment_method || null;
     const payable = Number(state.payable_amount) || due;
     activePayMethod = method;
+
+    const dryBanner = $('pay-dry-run-banner');
+    if (dryBanner) dryBanner.style.display = state.dry_run ? 'block' : 'none';
 
     $('pay-amount').innerText = due.toFixed(2);
     $('pay-summary').innerText = state.status_text;
@@ -418,6 +528,17 @@ function syncUI(state) {
     if (typeof state.state_version === 'number') {
         lastStateVersion = state.state_version;
     }
+    isDryRun = Boolean(state.dry_run);
+    printerHealthy = state.printer_healthy !== false;
+    printerWarning = String(state.printer_warning || '');
+    syncHomeCardsAvailability();
+
+    const homeBanner = $('home-printer-banner');
+    if (homeBanner) {
+        const showWarn = state.screen === 'home' && !printerHealthy;
+        homeBanner.style.display = showWarn ? 'block' : 'none';
+        homeBanner.innerText = showWarn ? `Printer Attention: ${printerWarning || 'Check printer'}` : '';
+    }
 
     if (state.screen === 'print_qr') {
         $('qr-summary').innerText = state.status_text;
@@ -429,6 +550,8 @@ function syncUI(state) {
         renderPayment(state);
     } else if (state.screen === 'load_paper') {
         loadPaperIsCloud = Boolean(state.cloud_order_id);
+        const loadDryBanner = $('load-dry-run-banner');
+        if (loadDryBanner) loadDryBanner.style.display = state.dry_run ? 'block' : 'none';
         $('load-sheets').innerText = state.sheets_needed;
         $('load-size').innerText = state.paper_size.toUpperCase();
         $('load-extra').innerText =
@@ -437,19 +560,44 @@ function syncUI(state) {
                 : 'Align the paper guides snugly against the edges of the paper.';
         const cancelBtn = $('load-cancel-btn');
         if (cancelBtn && !walkinCancelArmed) {
-            cancelBtn.innerText = loadPaperIsCloud ? 'Cancel & Keep PIN' : 'Cancel';
+            cancelBtn.innerText = loadPaperIsCloud ? 'Cancel and Keep PIN' : 'Cancel';
         }
     } else if (state.screen === 'printing') {
+        pauseRequested = Boolean(state.pause_requested);
         $('printing-text').innerText = state.status_text;
+        const pauseBtn = $('btn-pause-print');
+        if (pauseBtn) {
+            pauseBtn.innerText = pauseRequested
+                ? 'Force Stop Now'
+                : 'Pause After Current Page';
+        }
+    } else if (state.screen === 'print_paused') {
+        pauseRequested = false;
+        const pages = Math.max(1, Number(state.pages) || 1);
+        const totalSheets = Math.max(1, Number(state.total_sheets) || (pages * (Number(state.copies) || 1)));
+        const printedSheets = Math.max(0, Math.min(totalSheets, Number(state.next_sheet_index) || 0));
+        pausedCanReleasePin = Boolean(state.can_release_pin);
+        $('paused-title').innerText = PAUSE_TITLES[state.print_issue_code] || 'Printer Needs Attention';
+        $('paused-detail').innerText = state.print_issue_detail || state.status_text || 'Check the printer and try again.';
+        const progress = totalSheets > 1 ? ` · ${printedSheets}/${totalSheets} printed` : '';
+        $('paused-meta').innerText =
+            `${state.job_type === 'photocopy' ? 'Photocopy' : 'PDF'} · ${pages}p × ${state.copies} · ${String(state.paper_size || 'a4').toUpperCase()}${progress}`;
+        $('btn-paused-resume').style.display = state.can_resume_cups ? 'inline-flex' : 'none';
+        if (!pausedCancelArmed) {
+            $('btn-paused-cancel').innerText = pausedCanReleasePin ? 'Cancel and Keep PIN' : 'End Job';
+        }
+        $('paused-error').style.display = 'none';
     } else if (state.screen === 'done') {
         $('done-text').innerText = state.status_text;
     } else if (state.screen === 'error') {
         $('error-text').innerText = state.status_text;
+        const errDry = $('error-dry-run-note');
+        if (errDry) errDry.style.display = state.dry_run ? 'block' : 'none';
     }
     showScreen(state.screen);
 }
 
-setInterval(async () => {
+async function pollState() {
     if (inLocalWizard || pollBusy) return;
     pollBusy = true;
     try {
@@ -461,7 +609,10 @@ setInterval(async () => {
     finally {
         pollBusy = false;
     }
-}, 1500);
+}
+
+pollState();
+setInterval(pollState, 1500);
 
 setInterval(() => {
     if (resetBusy || confirmBusy || wizardBusy) return;
@@ -469,6 +620,8 @@ setInterval(() => {
     if (AUTO_RESET_SCREENS.has(currentScreen) && idleMs >= IDLE_TIMEOUT_MS) {
         resetKiosk();
     } else if (currentScreen === 'load_paper' && loadPaperIsCloud && idleMs >= LOAD_PAPER_CLOUD_IDLE_MS) {
+        resetKiosk();
+    } else if (currentScreen === 'print_paused' && idleMs >= PAUSED_IDLE_MS) {
         resetKiosk();
     }
 }, 5000);

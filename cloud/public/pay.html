@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>New Order</title>
+    <link rel="icon" href="/icons/favicon.ico?v=3" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icons/favicon.png?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=3" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <script src="/pay-boot.js?v=2"></script>
+    <script src="/nav-boot.js?v=1"></script>
+    <link rel="stylesheet" href="/app.css?v=43" />
+    <script type="module" src="/nav.js?v=18"></script>
+    <script type="module" src="/pay.js?v=35"></script>
+</head>
+
+<body class="subpage">
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Sticky Glass Navbar -->
+    <header class="navbar">
+        <div class="nav-inner">
+            <a href="/" class="nav-brand">qopy<span class="dot">.</span></a>
+
+            <nav id="primary-nav" class="nav-links" aria-label="Primary navigation">
+                <a href="/">Home</a>
+                <a href="/pay.html" id="nav-new" data-nav-view="new">New Order</a>
+                <a href="/pay.html?tab=track" id="nav-track" data-nav-view="track">Track Order</a>
+                <a href="/pay.html?tab=saved" id="nav-saved" data-nav-view="saved">
+                    <span>Saved Orders</span>
+                    <span id="nav-saved-count" class="nav-count-badge"></span>
+                </a>
+            </nav>
+
+            <div class="nav-actions">
+                <button type="button" id="nav-search-btn" class="nav-search-btn" aria-label="Search website"
+                    aria-expanded="false" aria-controls="nav-search-drawer">
+                    <svg class="icon icon-search-open" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#search"></use>
+                    </svg>
+                    <svg class="icon icon-search-close" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#x"></use>
+                    </svg>
+                </button>
+
+                <button type="button" id="nav-menu-btn" class="nav-menu-btn" aria-label="Toggle navigation menu"
+                    aria-expanded="false" aria-controls="primary-nav">
+                    <svg class="icon icon-menu-open" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#menu"></use>
+                    </svg>
+                    <svg class="icon icon-menu-close" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#x"></use>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="pay-page">
+        <!-- VIEW 1: NEW ORDER -->
+        <div id="view-new" class="pay-view">
+            <div class="pay-page-head" data-motion="hero" data-delay="0">
+                <span class="section-kicker">CLOUD PRINT SETUP</span>
+                <h1>New Print Order</h1>
+                <p>Upload up to 20 PDFs, pay via GCash or supported banks, and collect at your selected kiosk with a
+                    6-digit PIN.</p>
+
+                <!-- 4-Stage Status Stepper -->
+                <ol id="order-stage-stepper" class="order-stage-stepper" aria-label="Order progress">
+                    <li class="stage-step is-active" data-stage-idx="0">
+                        <span class="stage-step-circle">1</span>
+                        <span class="stage-step-label">Analyze</span>
+                    </li>
+                    <li class="stage-step" data-stage-idx="1">
+                        <span class="stage-step-circle">2</span>
+                        <span class="stage-step-label">Pay</span>
+                    </li>
+                    <li class="stage-step" data-stage-idx="2">
+                        <span class="stage-step-circle">3</span>
+                        <span class="stage-step-label">PIN</span>
+                    </li>
+                    <li class="stage-step" data-stage-idx="3">
+                        <span class="stage-step-circle">4</span>
+                        <span class="stage-step-label">Print</span>
+                    </li>
+                </ol>
+            </div>
+
+            <div id="pay-workspace" class="pay-workspace">
+                <!-- PRINT PREVIEW AND CLICKABLE THUMBNAILS -->
+                <aside id="preview-card" class="preview-card-wrap" style="display:none;" aria-label="Print preview">
+                    <div class="box preview-box">
+                        <div class="preview-head">
+                            <div class="preview-head-left">
+                                <div class="card-kicker">PRINT PREVIEW</div>
+                                <span id="preview-spec" class="preview-spec">
+                                    <span>A4</span>
+                                    <span class="meta-sep" aria-hidden="true"></span>
+                                    <span>B/W</span>
+                                    <span class="meta-sep" aria-hidden="true"></span>
+                                    <span>Portrait</span>
+                                </span>
+                            </div>
+                            <div class="preview-head-actions">
+                                <button type="button" id="preview-ink-toggle" class="preview-ink-toggle-btn"
+                                    aria-pressed="false" title="Check if this page uses Light or Heavy Ink">
+                                    <svg class="icon icon-xs" aria-hidden="true">
+                                        <use href="/icons/icons.svg?v=7#droplet"></use>
+                                    </svg>
+                                    <span>Ink Tier</span>
+                                </button>
+                                <button type="button" id="preview-toggle-page" class="preview-toggle-btn is-included">
+                                    Included
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="preview-stage">
+                            <div id="preview-paper" class="preview-paper size-a4">
+                                <canvas id="preview-canvas" class="preview-canvas"></canvas>
+                                <div id="preview-loading" class="preview-loading" aria-hidden="true">
+                                    <div class="spinner"></div>
+                                </div>
+                                <div id="preview-excluded-ribbon" class="preview-excluded-ribbon" style="display:none;">
+                                    EXCLUDED FROM PRINT
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="preview-ink-panel" class="preview-ink-panel" style="display:none;" aria-live="polite">
+                            <div class="preview-ink-top">
+                                <div class="preview-ink-left">
+                                    <span id="preview-ink-tier" class="preview-ink-pill">Light Ink</span>
+                                    <span id="preview-ink-pct" class="preview-ink-pct">0.0% coverage</span>
+                                </div>
+                                <strong id="preview-ink-rate" class="preview-ink-rate">₱2 / page</strong>
+                            </div>
+                            <div class="preview-ink-track" aria-hidden="true">
+                                <div id="preview-ink-fill" class="preview-ink-fill"></div>
+                                <span class="preview-ink-mark" title="18% Heavy Ink threshold"></span>
+                            </div>
+                            <div class="preview-ink-hint">
+                                <span>Under 18% uses Light Ink</span>
+                                <span class="meta-sep" aria-hidden="true"></span>
+                                <span>18% or higher uses Heavy Ink</span>
+                            </div>
+                        </div>
+
+                        <div class="preview-nav">
+                            <button type="button" id="preview-prev" class="preview-nav-btn" aria-label="Previous page">
+                                <svg class="icon icon-btn" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#chevron-left"></use>
+                                </svg>
+                            </button>
+                            <div class="preview-nav-center">
+                                <div id="preview-page-label" class="preview-page-label">Page 1 of 1</div>
+                                <div id="preview-file-label" class="preview-file-label"></div>
+                            </div>
+                            <button type="button" id="preview-next" class="preview-nav-btn" aria-label="Next page">
+                                <svg class="icon icon-btn" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#chevron-right"></use>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="preview-thumbs-head">
+                            <span id="preview-thumbs-summary" class="preview-thumbs-summary">
+                                <span>Tap</span>
+                                <svg class="icon icon-inline-check" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#check"></use>
+                                </svg>
+                                <span>to toggle</span>
+                            </span>
+                            <div class="preview-quick-actions">
+                                <button type="button" id="preview-only-current" class="text-btn">Only This Page</button>
+                                <button type="button" id="preview-select-all" class="text-btn">Select All</button>
+                            </div>
+                        </div>
+                        <div id="preview-thumbs" class="preview-thumbs" role="list" aria-label="Page thumbnails"></div>
+                    </div>
+                </aside>
+
+                <!-- PAYMENT METHOD AND QR CARD (Replaces Print Preview after Upload) -->
+                <aside id="order-payment-card" class="order-payment-wrap" style="display:none;"
+                    aria-label="Payment Method and QR">
+                    <div id="order-payment-body" class="box spotlight-card order-payment-box"></div>
+                </aside>
+
+                <section id="kiosk-card" class="app-card-wrap pay-card-wrap" data-motion="hero" data-delay="85">
+                    <div class="box spotlight-card">
+                        <div class="upload-card-head">
+                            <div class="top-row">
+                                <div id="card-kiosk-kicker" class="card-kicker">ADVANCE PAY UPLOAD</div>
+                            </div>
+                            <div id="mode-subtitle" class="sub">Upload from anywhere, release with a 6-digit PIN</div>
+                        </div>
+
+                        <div id="panel-new">
+                            <form id="order-form" autocomplete="off">
+                                <div id="modify-banner" class="modify-banner" style="display:none;">
+                                    <div class="modify-banner-copy">
+                                        <span class="modify-banner-kicker">MODIFYING SAVED ORDER</span>
+                                        <strong id="modify-banner-code"></strong>
+                                        <span id="modify-banner-note" class="modify-banner-note"></span>
+                                    </div>
+                                    <button type="button" id="modify-cancel-btn" class="kiosk-change-btn">Exit</button>
+                                </div>
+
+                                <div id="selected-kiosk-bar" class="kiosk-target-bar">
+                                    <div class="kiosk-target-info">
+                                        <div class="kiosk-target-top">
+                                            <span class="kiosk-target-label">KIOSK</span>
+                                            <span id="card-kiosk-status" class="kiosk-status-dot" role="status"
+                                                title="Checking…" aria-label="Checking…">
+                                                <svg class="icon icon-status" aria-hidden="true">
+                                                    <use href="/icons/icons.svg?v=7#status-dot"></use>
+                                                </svg>
+                                                <span id="card-kiosk-status-text">Checking…</span>
+                                            </span>
+                                        </div>
+                                        <div class="kiosk-target-name-row">
+                                            <strong id="card-kiosk-name">Loading kiosk…</strong>
+                                        </div>
+                                        <span id="card-kiosk-loc" class="kiosk-target-loc"></span>
+                                    </div>
+                                    <a href="/kiosks.html?return=/pay.html" id="change-kiosk-btn"
+                                        class="kiosk-change-btn">Switch</a>
+                                </div>
+
+                                <label>PDF Document(s)</label>
+                                <input id="pdf-input" type="file" accept=".pdf,application/pdf" multiple hidden />
+                                <button type="button" id="add-files-btn" class="file-drop-btn">
+                                    <span class="file-drop-title">
+                                        <svg class="icon icon-btn" aria-hidden="true">
+                                            <use href="/icons/icons.svg?v=7#upload"></use>
+                                        </svg>
+                                        <span>Drop PDFs Here or Click to Browse</span>
+                                    </span>
+                                    <small class="file-drop-meta">
+                                        <span>Up to 20 PDFs</span>
+                                        <span class="meta-sep" aria-hidden="true"></span>
+                                        <span>50 MB total</span>
+                                        <span class="meta-sep" aria-hidden="true"></span>
+                                        <span>Merged in order</span>
+                                    </small>
+                                </button>
+
+                                <div id="file-queue" class="file-queue" style="display:none;"></div>
+                                <div id="queue-summary" class="queue-summary" style="display:none;"></div>
+
+                                <!-- Order-Wide Paper Size (Shared Across All PDFs in Order) -->
+                                <div id="order-paper-section" class="order-paper-section">
+                                    <div class="range-label-row">
+                                        <label for="paper-size">Order Paper Size</label>
+                                        <span class="range-badge">Applies to all PDFs</span>
+                                    </div>
+                                    <select id="paper-size" name="paper_size">
+                                        <option value="a4">A4 (8.27 × 11.69 in)</option>
+                                        <option value="short">Short / Letter (8.5 × 11 in)</option>
+                                        <option value="long">Long / Legal (8.5 × 13 in)</option>
+                                    </select>
+                                </div>
+
+                                <!-- Per-PDF & Per-Page Customization Studio -->
+                                <div id="pdf-editor-panel" class="pdf-editor-panel" style="display:none;">
+                                    <div class="pdf-editor-top">
+                                        <div class="pdf-editor-file-meta">
+                                            <span id="pdf-editor-kicker" class="pdf-editor-kicker">EDITING PDF 1 OF
+                                                1</span>
+                                            <strong id="pdf-editor-filename" class="pdf-editor-filename"></strong>
+                                        </div>
+                                        <div class="range-label-actions">
+                                            <button type="button" id="btn-jump-preview" class="jump-preview-btn">
+                                                Preview
+                                            </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Mode Tabs: Per-PDF Settings <-> Per-Page Overrides -->
+                                    <div class="editor-mode-bar" role="tablist" aria-label="Editing scope">
+                                        <button type="button" id="btn-mode-pdf" class="editor-mode-btn active"
+                                            role="tab" aria-selected="true" data-editor-mode="pdf">
+                                            <svg class="icon icon-sm" aria-hidden="true">
+                                                <use href="/icons/icons.svg?v=7#sliders"></use>
+                                            </svg>
+                                            <span>PDF Settings</span>
+                                        </button>
+                                        <button type="button" id="btn-mode-page" class="editor-mode-btn" role="tab"
+                                            aria-selected="false" data-editor-mode="page">
+                                            <svg class="icon icon-sm" aria-hidden="true">
+                                                <use href="/icons/icons.svg?v=7#layers"></use>
+                                            </svg>
+                                            <span>Per-Page</span>
+                                            <span id="page-override-count" class="tab-count is-zero"
+                                                style="display:none;">0</span>
+                                        </button>
+                                    </div>
+
+                                    <!-- MODE A: PER-PDF SETTINGS -->
+                                    <div id="pdf-settings-view" class="editor-subview">
+                                        <!-- Pages to Print (for this PDF) -->
+                                        <div id="page-range-section" class="page-range-section">
+                                            <div class="range-label-row">
+                                                <label for="page-range-input">Pages to Print</label>
+                                                <span id="page-range-badge" class="range-badge"></span>
+                                            </div>
+                                            <div class="range-mode-row" role="radiogroup" aria-label="Pages to print">
+                                                <button type="button" id="btn-pages-all" class="range-mode-btn active"
+                                                    data-pages-mode="all" aria-checked="true">All Pages</button>
+                                                <button type="button" id="btn-pages-custom" class="range-mode-btn"
+                                                    data-pages-mode="custom" aria-checked="false">Custom</button>
+                                            </div>
+                                            <div id="custom-pages-wrap" class="custom-pages-wrap" style="display:none;">
+                                                <input id="page-range-input" type="text" placeholder="e.g. 1-5, 8, 12"
+                                                    spellcheck="false" autocomplete="off"
+                                                    aria-label="Custom page range" />
+                                                <div id="page-range-meta" class="range-meta"></div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Orientation (for this PDF) -->
+                                        <div id="orientation-section" class="orientation-section">
+                                            <label>Orientation</label>
+                                            <div class="range-mode-row" role="radiogroup"
+                                                aria-label="Print orientation">
+                                                <button type="button" id="btn-orient-portrait"
+                                                    class="range-mode-btn orient-mode-btn active"
+                                                    data-orientation="portrait" aria-checked="true">
+                                                    <svg class="icon icon-btn" aria-hidden="true">
+                                                        <use href="/icons/icons.svg?v=7#orientation-portrait"></use>
+                                                    </svg>
+                                                    <span>Portrait</span>
+                                                </button>
+                                                <button type="button" id="btn-orient-landscape"
+                                                    class="range-mode-btn orient-mode-btn" data-orientation="landscape"
+                                                    aria-checked="false">
+                                                    <svg class="icon icon-btn" aria-hidden="true">
+                                                        <use href="/icons/icons.svg?v=7#orientation-landscape"></use>
+                                                    </svg>
+                                                    <span>Landscape</span>
+                                                </button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Color Mode + Copies (for this PDF; hidden in walk-in mode) -->
+                                        <div id="advance-fields" class="pdf-advance-grid">
+                                            <div>
+                                                <label for="color-mode">Color Mode</label>
+                                                <select id="color-mode" name="color_mode">
+                                                    <option value="bw">Black and White (₱2–₱5/p)</option>
+                                                    <option value="color">Full Color (₱5–₱12/p)</option>
+                                                </select>
+                                            </div>
+                                            <div>
+                                                <label for="copies-input">Copies</label>
+                                                <input id="copies-input" type="number" name="copies" value="1" min="1"
+                                                    max="500" required />
+                                            </div>
+                                        </div>
+
+                                        <div id="pdf-editor-footer" class="pdf-editor-footer">
+                                            <button type="button" id="btn-apply-all-pdfs" class="btn-ghost pdf-foot-btn"
+                                                style="display:none;">
+                                                Apply to All PDFs
+                                            </button>
+                                            <button type="button" id="btn-save-next-pdf"
+                                                class="btn-secondary pdf-foot-btn" style="display:none;">
+                                                Save and Next PDF
+                                            </button>
+                                        </div>
+                                        <div id="pdf-save-toast" class="pdf-save-toast" aria-live="polite"></div>
+                                    </div>
+
+                                    <!-- MODE B: PER-PAGE OVERRIDES -->
+                                    <div id="page-settings-view" class="editor-subview" style="display:none;">
+                                        <div class="page-editor-nav">
+                                            <button type="button" id="btn-page-prev"
+                                                class="preview-nav-btn page-ed-nav-btn" aria-label="Previous page">
+                                                <svg class="icon icon-sm" aria-hidden="true">
+                                                    <use href="/icons/icons.svg?v=7#chevron-left"></use>
+                                                </svg>
+                                            </button>
+                                            <div class="page-editor-nav-label">
+                                                <strong id="page-editor-title">Page 1 of 1</strong>
+                                                <span id="page-editor-state-badge" class="page-ed-badge">Using PDF
+                                                    defaults</span>
+                                            </div>
+                                            <button type="button" id="btn-page-next"
+                                                class="preview-nav-btn page-ed-nav-btn" aria-label="Next page">
+                                                <svg class="icon icon-sm" aria-hidden="true">
+                                                    <use href="/icons/icons.svg?v=7#chevron-right"></use>
+                                                </svg>
+                                            </button>
+                                        </div>
+
+                                        <div class="page-ed-field">
+                                            <label>Page Orientation</label>
+                                            <div class="page-ed-three" role="radiogroup" aria-label="Page orientation">
+                                                <button type="button" class="range-mode-btn active"
+                                                    data-pg-orient="inherit">Match PDF</button>
+                                                <button type="button" class="range-mode-btn"
+                                                    data-pg-orient="portrait">Portrait</button>
+                                                <button type="button" class="range-mode-btn"
+                                                    data-pg-orient="landscape">Landscape</button>
+                                            </div>
+                                        </div>
+
+                                        <div id="page-advance-fields">
+                                            <div class="page-ed-field">
+                                                <label>Page Color Mode</label>
+                                                <div class="page-ed-three" role="radiogroup"
+                                                    aria-label="Page color mode">
+                                                    <button type="button" class="range-mode-btn active"
+                                                        data-pg-color="inherit">Match PDF</button>
+                                                    <button type="button" class="range-mode-btn"
+                                                        data-pg-color="bw">B/W</button>
+                                                    <button type="button" class="range-mode-btn"
+                                                        data-pg-color="color">Color</button>
+                                                </div>
+                                            </div>
+
+                                            <div class="page-ed-field">
+                                                <div class="range-label-row">
+                                                    <label for="page-copies-input">Page Copies</label>
+                                                    <button type="button" id="btn-pg-copies-inherit" class="text-btn"
+                                                        style="display:none;">Match PDF</button>
+                                                </div>
+                                                <input id="page-copies-input" type="number" min="1" max="500"
+                                                    placeholder="Match PDF copies" />
+                                            </div>
+                                        </div>
+
+                                        <div id="page-reset-footer" class="pdf-editor-footer" style="display:none;">
+                                            <button type="button" id="btn-reset-page" class="btn-ghost pdf-foot-btn">
+                                                Reset Page
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <button id="submit-btn" type="submit" disabled>Upload</button>
+                                <p class="form-legal-note">
+                                    By uploading, you agree to our <a href="/legal.html">Terms and Conditions</a>
+                                    (exact static QR payment required) and <a href="/legal.html#privacy">Privacy
+                                        Policy</a>.
+                                </p>
+                            </form>
+
+                            <div id="error" class="err"></div>
+                            <div id="result" class="order-summary-host" style="display:none;"></div>
+                        </div>
+
+                        <div id="health-bar" class="health" style="display:none;"></div>
+                    </div>
+                </section>
+            </div>
+        </div>
+
+        <!-- VIEW 2: TRACK ORDER -->
+        <section id="view-track" class="pay-view track-view" style="display:none;" aria-label="Track an order">
+            <div class="track-page-grid">
+                <div class="track-lookup-col">
+                    <div class="eyebrow">
+                        <svg class="icon icon-sm" aria-hidden="true">
+                            <use href="/icons/icons.svg?v=7#search"></use>
+                        </svg>
+                        <span>ORDER STATUS</span>
+                    </div>
+                    <h1 class="track-page-title">Track an Order</h1>
+                    <p class="track-page-sub">
+                        Enter your 8-character order code or paste your tracking link to check the status on any device.
+                    </p>
+
+                    <div class="box spotlight-card track-lookup-card">
+                        <form id="track-form" autocomplete="off">
+                            <label for="track-input">Order Code or Tracking Link</label>
+                            <div class="track-input-row">
+                                <div class="track-input-wrap">
+                                    <svg class="icon icon-sm track-input-icon" aria-hidden="true">
+                                        <use href="/icons/icons.svg?v=7#search"></use>
+                                    </svg>
+                                    <input id="track-input" type="text" placeholder="QPY-8637D462" spellcheck="false"
+                                        required />
+                                    <button type="button" id="track-paste-btn" class="track-paste-btn"
+                                        aria-label="Paste from clipboard" title="Paste">
+                                        <svg class="icon icon-sm" aria-hidden="true">
+                                            <use href="/icons/icons.svg?v=7#file-text"></use>
+                                        </svg>
+                                    </button>
+                                </div>
+                                <button id="track-btn" type="submit" class="track-submit">Track</button>
+                            </div>
+                        </form>
+
+                        <div id="track-error" class="err"></div>
+
+                        <p class="track-privacy-note">
+                            <svg class="icon icon-sm" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#status-dot"></use>
+                            </svg>
+                            <span>To see your PIN on another device, use the full tracking link. Keep the link
+                                private.</span>
+                        </p>
+                    </div>
+
+                    <a href="/pay.html?tab=saved" class="track-saved-link" data-nav-view="saved">
+                        <svg class="icon icon-sm" aria-hidden="true">
+                            <use href="/icons/icons.svg?v=7#file-text"></use>
+                        </svg>
+                        <span>View Saved Orders</span>
+                    </a>
+                </div>
+
+                <aside class="track-stages-col" aria-label="Order stages">
+                    <span class="track-stages-kicker">ORDER STAGES</span>
+                    <ol class="stage-timeline">
+                        <li class="stage-timeline-item">
+                            <span class="stage-timeline-icon">
+                                <svg class="icon icon-btn" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#file-text"></use>
+                                </svg>
+                            </span>
+                            <div>
+                                <h3>Analyze</h3>
+                                <p>qopy counts your pages and calculates the price based on ink coverage.</p>
+                            </div>
+                        </li>
+                        <li class="stage-timeline-item">
+                            <span class="stage-timeline-icon">
+                                <svg class="icon icon-btn" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#credit-card"></use>
+                                </svg>
+                            </span>
+                            <div>
+                                <h3>Pay</h3>
+                                <p>Pay with GCash, or use Other Banks for orders of ₱10 or more.</p>
+                            </div>
+                        </li>
+                        <li class="stage-timeline-item">
+                            <span class="stage-timeline-icon">
+                                <svg class="icon icon-btn" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#check"></use>
+                                </svg>
+                            </span>
+                            <div>
+                                <h3>PIN</h3>
+                                <p>After payment, open your order to see your 6-digit PIN.</p>
+                            </div>
+                        </li>
+                        <li class="stage-timeline-item">
+                            <span class="stage-timeline-icon">
+                                <svg class="icon icon-btn" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#printer"></use>
+                                </svg>
+                            </span>
+                            <div>
+                                <h3>Print</h3>
+                                <p>Tap <strong>Redeem PIN</strong> at the kiosk, enter your PIN, and load your paper.
+                                </p>
+                            </div>
+                        </li>
+                    </ol>
+                </aside>
+            </div>
+        </section>
+
+        <!-- VIEW 3: SAVED ORDERS -->
+        <section id="view-saved" class="pay-view saved-view" style="display:none;" aria-label="Saved orders">
+            <div class="saved-page-shell">
+                <div class="saved-page-head">
+                    <div>
+                        <div class="eyebrow">
+                            <svg class="icon icon-sm" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#file-text"></use>
+                            </svg>
+                            <span>ORDER HISTORY</span>
+                        </div>
+                        <h1 class="saved-page-title">Saved Orders</h1>
+                        <p id="saved-orders-subtitle" class="saved-page-sub">
+                            <strong>0 Active Orders</strong>
+                            <span class="meta-sep" aria-hidden="true"></span>
+                            <span>0 Saved on this Device</span>
+                        </p>
+                    </div>
+
+                    <div class="saved-head-actions">
+                        <button type="button" id="refresh-orders-btn" class="saved-action-btn">
+                            <svg class="icon icon-sm" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#clock"></use>
+                            </svg>
+                            <span>Refresh</span>
+                        </button>
+                        <button type="button" id="clear-recent-btn" class="saved-action-btn saved-clear-btn">
+                            <svg class="icon icon-sm" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#x"></use>
+                            </svg>
+                            <span>Clear History</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="recent-orders-wrap" class="saved-orders-wrap">
+                    <div id="order-cat-bar" class="saved-cat-pills" role="tablist" aria-label="Order categories">
+                        <button type="button" class="saved-cat-pill active" role="tab" aria-selected="true"
+                            aria-controls="recent-orders-list" data-order-cat="all">
+                            <span>All Orders</span>
+                            <span class="tab-count is-zero" data-cat-count="all">0</span>
+                        </button>
+                        <button type="button" class="saved-cat-pill" role="tab" aria-selected="false"
+                            aria-controls="recent-orders-list" data-order-cat="to_pay">
+                            <span>To Pay</span>
+                            <span class="tab-count is-zero" data-cat-count="to_pay">0</span>
+                        </button>
+                        <button type="button" class="saved-cat-pill" role="tab" aria-selected="false"
+                            aria-controls="recent-orders-list" data-order-cat="to_print">
+                            <span>To Print</span>
+                            <span class="tab-count is-zero" data-cat-count="to_print">0</span>
+                        </button>
+                        <button type="button" class="saved-cat-pill" role="tab" aria-selected="false"
+                            aria-controls="recent-orders-list" data-order-cat="completed">
+                            <span>Completed</span>
+                            <span class="tab-count is-zero" data-cat-count="completed">0</span>
+                        </button>
+                    </div>
+
+                    <div id="recent-orders-list" class="order-history-scroll" role="tabpanel"></div>
+                </div>
+
+                <div class="saved-track-banner">
+                    <div class="saved-track-banner-copy">
+                        <span class="stage-timeline-icon">
+                            <svg class="icon icon-btn" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#search"></use>
+                            </svg>
+                        </span>
+                        <div class="saved-banner-text">
+                            <strong>Looking for Another Order?</strong>
+                            <span class="saved-banner-sub">Use your order code or tracking link to find it.</span>
+                        </div>
+                    </div>
+                    <a href="/pay.html?tab=track" class="hero-btn-secondary saved-banner-btn" data-nav-view="track">
+                        <svg class="icon icon-sm" aria-hidden="true">
+                            <use href="/icons/icons.svg?v=7#search"></use>
+                        </svg>
+                        <span>Track Order</span>
+                    </a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-columns">
+                <div class="footer-col">
+                    <div class="footer-heading">Explore</div>
+                    <ul class="footer-list">
+                        <li><a href="/#how-it-works">How It Works</a></li>
+                        <li><a href="/#pricing">Pricing</a></li>
+                        <li><a href="/faq.html">Frequently Asked Questions</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <div class="footer-heading">Kiosks</div>
+                    <ul class="footer-list">
+                        <li><a href="/#hardware-showcase">Hardware</a></li>
+                        <li><a href="/#locations">Locations</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <div class="footer-heading">Print</div>
+                    <ul class="footer-list">
+                        <li><a href="/pay.html" data-nav-view="new">New Order</a></li>
+                        <li><a href="/pay.html?tab=track" data-nav-view="track">Track Order</a></li>
+                        <li><a href="/pay.html?tab=saved" data-nav-view="saved">Saved Orders</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col footer-col-connect">
+                    <div class="footer-heading">Connect</div>
+                    <ul class="footer-list">
+                        <li>
+                            <a href="mailto:qopy.business@gmail.com" class="footer-icon-link">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#mail"></use>
+                                </svg>
+                                <span>qopy.business@gmail.com</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.facebook.com/qopyph" target="_blank" rel="noopener noreferrer"
+                                class="footer-icon-link">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#facebook"></use>
+                                </svg>
+                                <span>facebook.com/qopyph</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <p class="footer-note">
+                Uploaded PDFs are deleted automatically after printing or 30 minutes of inactivity. Static QR payments
+                must be exact.
+            </p>
+
+            <div class="footer-bottom">
+                <span class="footer-copy">Copyright &copy; 2027 qopy. All rights reserved.</span>
+                <div class="footer-legal-links">
+                    <a href="/legal.html">Terms and Conditions</a>
+                    <a href="/legal.html#privacy">Privacy Policy</a>
+                    <a href="/legal.html#contact-legal">Contact Us</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

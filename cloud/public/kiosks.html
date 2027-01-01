@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Choose a Kiosk</title>
+    <link rel="icon" href="/icons/favicon.ico?v=3" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icons/favicon.png?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=3" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <script src="/nav-boot.js?v=1"></script>
+    <link rel="stylesheet" href="/app.css?v=37" />
+    <script type="module" src="/nav.js?v=17"></script>
+    <script type="module" src="/kiosks.js?v=4"></script>
+</head>
+
+<body class="subpage">
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Sticky Glass Navbar -->
+    <header class="navbar">
+        <div class="nav-inner">
+            <a href="/" class="nav-brand">qopy<span class="dot">.</span></a>
+
+            <nav id="primary-nav" class="nav-links" aria-label="Primary navigation">
+                <a href="/">Home</a>
+                <a href="/pay.html" id="nav-new" data-nav-view="new">New Order</a>
+                <a href="/pay.html?tab=track" id="nav-track" data-nav-view="track">Track Order</a>
+                <a href="/pay.html?tab=saved" id="nav-saved" data-nav-view="saved">
+                    <span>Saved Orders</span>
+                    <span id="nav-saved-count" class="nav-count-badge"></span>
+                </a>
+            </nav>
+
+            <div class="nav-actions">
+                <button type="button" id="nav-search-btn" class="nav-search-btn" aria-label="Search website"
+                    aria-expanded="false" aria-controls="nav-search-drawer">
+                    <svg class="icon icon-search-open" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#search"></use>
+                    </svg>
+                    <svg class="icon icon-search-close" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#x"></use>
+                    </svg>
+                </button>
+
+                <button type="button" id="nav-menu-btn" class="nav-menu-btn" aria-label="Toggle navigation menu"
+                    aria-expanded="false" aria-controls="primary-nav">
+                    <svg class="icon icon-menu-open" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#menu"></use>
+                    </svg>
+                    <svg class="icon icon-menu-close" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#x"></use>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="kiosks-page">
+        <div class="kiosks-page-head" data-motion="hero" data-delay="0">
+            <div>
+                <div class="eyebrow">
+                    <svg class="icon icon-sm" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#map-pin"></use>
+                    </svg>
+                    <span>KIOSK LOCATIONS</span>
+                </div>
+                <h1 class="kiosks-page-title">Choose a Kiosk</h1>
+                <p class="kiosks-page-sub">Select where you'll print. Each kiosk lists its current rates.</p>
+            </div>
+
+            <button type="button" id="kiosks-locate-btn" class="locate-btn">
+                <svg class="icon icon-locate" aria-hidden="true">
+                    <use href="/icons/icons.svg?v=7#crosshair"></use>
+                </svg>
+                <span>Sort by Nearest</span>
+            </button>
+        </div>
+
+        <div class="kiosks-switch-grid" data-motion="hero" data-delay="85">
+            <!-- Left Panel: Search & Campus Kiosk Selector -->
+            <section class="box spotlight-card kiosks-list-card" aria-label="Available kiosks">
+                <div class="kiosks-search-wrap">
+                    <svg class="icon icon-sm kiosks-search-icon" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#search"></use>
+                    </svg>
+                    <input id="kiosk-search-input" type="search" placeholder="Search for a Kiosk" autocomplete="off"
+                        aria-label="Search for a Kiosk" />
+                </div>
+
+                <div class="kiosks-list-head">
+                    <h2>Kiosk Locations</h2>
+                    <span id="kiosks-online-count" class="kiosks-online-count">Checking…</span>
+                </div>
+
+                <div id="kiosks-radio-list" class="kiosks-radio-list" role="radiogroup"
+                    aria-label="Select a campus kiosk">
+                    <div class="kiosk-dir-empty">Loading kiosks…</div>
+                </div>
+            </section>
+
+            <!-- Right Panel: Live Dark Map & Selected Kiosk Details -->
+            <section class="box spotlight-card kiosks-detail-card" aria-label="Selected kiosk preview">
+                <div class="kiosks-detail-map-wrap">
+                    <div id="kiosks-detail-map" class="kiosk-map kiosks-detail-map"></div>
+                    <div id="kiosks-map-fallback" class="map-fallback">
+                        <div class="map-fallback-inner">
+                            <span class="section-kicker">KIOSK MAP</span>
+                            <p id="kiosks-map-fallback-text">Loading interactive map…</p>
+                        </div>
+                    </div>
+
+                    <div id="detail-kiosk-pill" class="hero-kiosk-pill">
+                        <svg class="icon icon-status" aria-hidden="true">
+                            <use href="/icons/icons.svg?v=7#status-dot"></use>
+                        </svg>
+                        <span id="detail-kiosk-state">Checking…</span>
+                    </div>
+                </div>
+
+                <div class="kiosks-detail-body">
+                    <div class="kiosks-detail-place-row">
+                        <div class="hero-kiosk-place">
+                            <svg class="icon icon-pin-accent" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#map-pin"></use>
+                            </svg>
+                            <div class="hero-kiosk-place-copy">
+                                <strong id="detail-kiosk-name">Loading kiosk…</strong>
+                                <span id="detail-kiosk-loc">Self-Service Print Unit</span>
+                                <small id="detail-kiosk-hours" class="detail-kiosk-hours"></small>
+                            </div>
+                        </div>
+
+                        <a id="detail-kiosk-directions" href="#" target="_blank" rel="noopener" class="kiosk-dir-link"
+                            style="display:none;">
+                            <span>Directions</span>
+                            <svg class="icon icon-sm" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#arrow-up-right"></use>
+                            </svg>
+                        </a>
+                    </div>
+
+                    <div class="hero-rates hero-kiosk-rates kiosks-detail-rates">
+                        <div class="rate-stat">
+                            <span class="rate-stat-label">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#droplet"></use>
+                                </svg>
+                                <span>BLACK AND WHITE</span>
+                            </span>
+                            <div class="rate-stat-row">
+                                <strong class="rate-stat-val">₱2 – ₱5</strong>
+                                <span class="rate-stat-unit">per page</span>
+                            </div>
+                        </div>
+                        <div class="rate-stat">
+                            <span class="rate-stat-label">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#palette"></use>
+                                </svg>
+                                <span>FULL COLOR</span>
+                            </span>
+                            <div class="rate-stat-row">
+                                <strong class="rate-stat-val">₱5 – ₱12</strong>
+                                <span class="rate-stat-unit">per page</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="use-kiosk-btn" class="use-kiosk-btn" disabled>
+                        <svg class="icon icon-btn" aria-hidden="true">
+                            <use href="/icons/icons.svg?v=7#map-pin"></use>
+                        </svg>
+                        <span>Use This Kiosk</span>
+                    </button>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-columns">
+                <div class="footer-col">
+                    <div class="footer-heading">Explore</div>
+                    <ul class="footer-list">
+                        <li><a href="/#how-it-works">How It Works</a></li>
+                        <li><a href="/#pricing">Pricing</a></li>
+                        <li><a href="/faq.html">Frequently Asked Questions</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <div class="footer-heading">Kiosks</div>
+                    <ul class="footer-list">
+                        <li><a href="/#hardware-showcase">Hardware</a></li>
+                        <li><a href="/#locations">Locations</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <div class="footer-heading">Print</div>
+                    <ul class="footer-list">
+                        <li><a href="/pay.html">New Order</a></li>
+                        <li><a href="/pay.html?tab=track">Track Order</a></li>
+                        <li><a href="/pay.html?tab=saved">Saved Orders</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col footer-col-connect">
+                    <div class="footer-heading">Connect</div>
+                    <ul class="footer-list">
+                        <li>
+                            <a href="mailto:qopy.business@gmail.com" class="footer-icon-link">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#mail"></use>
+                                </svg>
+                                <span>qopy.business@gmail.com</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.facebook.com/qopyph" target="_blank" rel="noopener noreferrer"
+                                class="footer-icon-link">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#facebook"></use>
+                                </svg>
+                                <span>facebook.com/qopyph</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <p class="footer-note">
+                Uploaded PDFs are deleted automatically after printing or 30 minutes of inactivity. Static QR payments
+                must be exact.
+            </p>
+
+            <div class="footer-bottom">
+                <span class="footer-copy">Copyright &copy; 2027 qopy. All rights reserved.</span>
+                <div class="footer-legal-links">
+                    <a href="/legal.html">Terms and Conditions</a>
+                    <a href="/legal.html#privacy">Privacy Policy</a>
+                    <a href="/legal.html#contact-legal">Contact Us</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

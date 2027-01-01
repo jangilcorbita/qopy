@@ -4,7 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>qopy. — Self-Service Print Kiosk</title>
+    <title>Kiosk — qopy.</title>
+    <link rel="icon" href="{{ url_for('static', filename='icons/favicon.ico') }}" sizes="any">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='icons/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon-32.png') }}">
+    <link rel="icon" type="image/png" sizes="512x512" href="{{ url_for('static', filename='icons/favicon.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='theme.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <script defer src="{{ url_for('static', filename='kiosk.js') }}"></script>
@@ -28,6 +33,7 @@
             <div class="home-head">
                 <span class="kicker">SELF-SERVICE PRINT KIOSK</span>
                 <h1 class="home-title">What would you like to do?</h1>
+                <div id="home-printer-banner" class="copy-error" style="display:none; max-width:680px;"></div>
             </div>
 
             <div class="home-grid">
@@ -168,7 +174,7 @@
                     </div>
                     <h2>Black and White</h2>
                     <p>Crisp grayscale text and documents</p>
-                    <div id="rate-bw" class="card-rates"><strong>₱2-₱5</strong> / page (by ink)</div>
+                    <div id="rate-bw" class="card-rates"><strong>₱2-₱5</strong> / page · by ink</div>
                 </div>
 
                 <div class="card choice-card wizard-card" onclick="pickColor('color')">
@@ -181,7 +187,7 @@
                     </div>
                     <h2>Full Color</h2>
                     <p>Vibrant charts, photos, and slides</p>
-                    <div id="rate-color" class="card-rates"><strong>₱5-₱12</strong> / page (by ink)</div>
+                    <div id="rate-color" class="card-rates"><strong>₱5-₱12</strong> / page · by ink</div>
                 </div>
             </div>
 
@@ -209,8 +215,8 @@
                     <div class="paper-glyph-wrap">
                         <div class="paper-glyph size-short">S</div>
                     </div>
-                    <h2>Short (Letter)</h2>
-                    <p>8.5 x 11 inches</p>
+                    <h2>Short</h2>
+                    <p>Letter · 8.5 x 11 inches</p>
                     <div id="rate-size-short" class="card-rates">Light <strong>₱2</strong> · Heavy <strong>₱4</strong>
                     </div>
                 </div>
@@ -229,8 +235,8 @@
                     <div class="paper-glyph-wrap">
                         <div class="paper-glyph size-long">L</div>
                     </div>
-                    <h2>Long (Legal)</h2>
-                    <p>8.5 x 13 inches</p>
+                    <h2>Long</h2>
+                    <p>Legal · 8.5 x 13 inches</p>
                     <div id="rate-size-long" class="card-rates">Light <strong>₱3</strong> · Heavy <strong>₱5</strong>
                     </div>
                 </div>
@@ -264,7 +270,7 @@
                                 aria-label="Number of copies" oninput="handleCopiesInput(this.value)">
                             <button type="button" class="btn-secondary counter-btn" onclick="changeCopies(1)">+</button>
                         </div>
-                        <p class="hint">Tap keypad or - / + (max 500 copies)</p>
+                        <p class="hint">Tap keypad or - / + · max 500 copies</p>
                         <div id="copy-error" class="copy-error" style="display: none;"></div>
                     </div>
 
@@ -306,7 +312,7 @@
                 <div class="split-panel">
                     <div class="payment-info">
                         <span class="kicker">WALK-IN UPLOAD</span>
-                        <h2>Scan to Upload PDF(s)</h2>
+                        <h2>Scan to Upload PDFs</h2>
                         <div id="qr-summary" class="summary-chip">Print PDF</div>
                         <ol class="steps-list">
                             <li><span class="step-badge">1</span><span>Scan this QR code with your phone camera</span>
@@ -340,6 +346,10 @@
                         <h2>Choose Payment Method</h2>
                         <div id="pay-summary" class="summary-chip">Print Summary</div>
                         <div class="price-tag">₱<span id="pay-amount">0.00</span></div>
+
+                        <div id="pay-dry-run-banner" class="pay-note" style="display:none; width:100%;">
+                            <strong>DRY RUN ENABLED:</strong> Simulated printing only. Do not send real payment.
+                        </div>
 
                         <div class="pay-method-row">
                             <button type="button" id="btn-pay-gcash" class="btn-method"
@@ -412,6 +422,9 @@
                 </svg>
             </div>
             <h2>Insert Your Bond Paper</h2>
+            <div id="load-dry-run-banner" class="pay-note" style="display:none; width:100%; margin-bottom:0;">
+                <strong>DRY RUN ENABLED:</strong> Simulated print only — no physical pages will be printed.
+            </div>
             <div class="spec-row">
                 <div class="spec-tile">
                     <span class="spec-label">Sheets Needed</span>
@@ -428,8 +441,7 @@
                 <button type="button" id="load-cancel-btn" class="btn-secondary" style="flex:0 0 auto; min-width:170px;"
                     onclick="cancelLoadPaper()">Cancel</button>
                 <button type="button" class="btn-success big-btn" style="flex:1;" onclick="confirmPrint()">Paper Loaded
-                    - Start
-                    Printing</button>
+                    - Start Printing</button>
             </div>
         </div>
     </main>
@@ -441,6 +453,34 @@
             <span class="kicker">PRINTING IN PROGRESS</span>
             <h2 id="printing-text">Printing your document…</h2>
             <p class="hint">Please wait and do not pull the paper while printing.</p>
+            <button type="button" id="btn-pause-print" class="btn-secondary" onclick="pauseActivePrint()">
+                Pause After Current Page
+            </button>
+        </div>
+    </main>
+
+    <!-- PRINT PAUSED OR RECOVERY -->
+    <main id="screen-print_paused" class="screen">
+        <div class="status-card is-error">
+            <div class="icon-badge is-warn">
+                <svg class="ui-icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M10.3 3.9 2.1 18a2 2 0 0 0 1.7 3h16.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"
+                        fill="currentColor" fill-opacity="0.14" />
+                    <line x1="12" y1="9" x2="12" y2="13.2" />
+                    <circle cx="12" cy="16.8" r="0.9" fill="currentColor" stroke="none" />
+                </svg>
+            </div>
+            <span class="kicker">PRINT PAUSED</span>
+            <h2 id="paused-title">Printer Needs Attention</h2>
+            <div id="paused-meta" class="summary-chip" style="margin-bottom:0;"></div>
+            <p id="paused-detail" class="load-instructions"></p>
+            <div id="paused-error" class="copy-error" style="display:none;"></div>
+            <div class="paused-actions">
+                <button type="button" id="btn-paused-cancel" class="btn-secondary" onclick="cancelPausedJob()">End
+                    Job</button>
+                <button type="button" id="btn-paused-resume" class="btn-success" onclick="resumePausedJob()">Resume
+                    Print</button>
+            </div>
         </div>
     </main>
 
@@ -472,6 +512,9 @@
             </div>
             <span class="kicker">ATTENTION NEEDED</span>
             <h2 id="error-text">Something went wrong</h2>
+            <div id="error-dry-run-note" class="pay-note" style="display:none; max-width:520px;">
+                <strong>DRY RUN ENABLED:</strong> This kiosk is in simulated print mode.
+            </div>
             <button type="button" class="btn-secondary" onclick="resetKiosk()">Return Home</button>
         </div>
     </main>

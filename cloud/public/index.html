@@ -4,7 +4,53 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>qopy. — Self-Service Print Kiosk</title>
+    <title>qopy</title>
+    <meta name="description"
+        content="qopy is a self-service print kiosk in the Philippines. Upload PDFs from your phone, get fair ink-based pricing, pay via GCash or bank transfer, and collect with a 6-digit PIN." />
+    <link rel="canonical" href="https://print.qopy.workers.dev/" />
+    <meta name="google-site-verification" content="wB-JNl2vTzsqDWqhdYnym1D0WgAzoXM3yKzASa5Xxm8" />
+
+    <!-- Open Graph / Social Previews -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="qopy" />
+    <meta property="og:title" content="qopy" />
+    <meta property="og:description"
+        content="Print straight from your phone. No USBs. Upload PDFs, get ink-coverage pricing, pay with GCash or bank transfer, and collect with a 6-digit PIN." />
+    <meta property="og:url" content="https://print.qopy.workers.dev/" />
+    <meta property="og:image" content="https://print.qopy.workers.dev/icons/favicon.png" />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="qopy" />
+    <meta name="twitter:description"
+        content="Upload PDFs from your phone, pay cashless via GCash or bank transfer, and collect at any qopy self-service print kiosk." />
+    <meta name="twitter:image" content="https://print.qopy.workers.dev/icons/favicon.png" />
+
+    <!-- Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "name": "qopy",
+          "alternateName": ["qopy.", "qopy Print Kiosk", "qopy PH"],
+          "url": "https://print.qopy.workers.dev/"
+        },
+        {
+          "@type": "Organization",
+          "name": "qopy",
+          "url": "https://print.qopy.workers.dev/",
+          "logo": "https://print.qopy.workers.dev/icons/favicon.png",
+          "email": "qopy.business@gmail.com",
+          "sameAs": [
+            "https://www.facebook.com/qopyph"
+          ]
+        }
+      ]
+    }
+    </script>
+
+    <script src="/redirect-check.js?v=9"></script>
     <link rel="icon" href="/icons/favicon.ico?v=3" sizes="any" />
     <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=3" />
     <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3" />
@@ -16,8 +62,10 @@
     <link
         href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet" />
-    <link rel="stylesheet" href="/app.css" />
-    <script type="module" src="/app.js"></script>
+    <script src="/nav-boot.js?v=1"></script>
+    <link rel="stylesheet" href="/app.css?v=43" />
+    <script type="module" src="/nav.js?v=18"></script>
+    <script type="module" src="/landing.js?v=32"></script>
 </head>
 
 <body>
@@ -30,159 +78,356 @@
     <!-- Sticky Glass Navbar -->
     <header class="navbar">
         <div class="nav-inner">
-            <a href="#top" class="nav-brand">qopy<span class="dot">.</span></a>
+            <a href="/" class="nav-brand">qopy<span class="dot">.</span></a>
 
-            <nav class="nav-links" aria-label="Primary navigation">
-                <div id="nav-indicator" class="nav-indicator" aria-hidden="true"></div>
-                <a href="#how-it-works">How It Works</a>
-                <a href="#pricing">Pricing</a>
-                <a href="#locations">Locations</a>
-                <a href="#hardware-showcase">Kiosk</a>
+            <nav id="primary-nav" class="nav-links" aria-label="Primary navigation">
+                <a href="/" class="active" aria-current="page">Home</a>
+                <a href="/pay.html" data-pay-link>New Order</a>
+                <a href="/pay.html?tab=track" data-pay-link data-pay-tab="track">Track Order</a>
+                <a href="/pay.html?tab=saved" data-pay-link data-pay-tab="saved">
+                    <span>Saved Orders</span>
+                    <span id="nav-saved-count" class="nav-count-badge"></span>
+                </a>
             </nav>
 
-            <button type="button" id="kiosk-status-pill" class="nav-kiosk-btn" aria-label="Choose print kiosk location">
-                <span id="nav-kiosk-name">Checking kiosk…</span>
-                <svg class="nav-chevron" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M6 9l6 6 6-6" />
-                </svg>
-            </button>
+            <div class="nav-actions">
+                <button type="button" id="nav-search-btn" class="nav-search-btn" aria-label="Search website"
+                    aria-expanded="false" aria-controls="nav-search-drawer">
+                    <svg class="icon icon-search-open" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#search"></use>
+                    </svg>
+                    <svg class="icon icon-search-close" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#x"></use>
+                    </svg>
+                </button>
+
+                <button type="button" id="nav-menu-btn" class="nav-menu-btn" aria-label="Toggle navigation menu"
+                    aria-expanded="false" aria-controls="primary-nav">
+                    <svg class="icon icon-menu-open" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#menu"></use>
+                    </svg>
+                    <svg class="icon icon-menu-close" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#x"></use>
+                    </svg>
+                </button>
+            </div>
         </div>
     </header>
 
     <!-- HERO -->
-    <main id="top" class="hero">
-        <div class="hero-copy">
+    <main id="top" class="hero hero-centered">
+        <div class="hero-copy hero-copy-centered">
             <div class="eyebrow" data-motion="hero" data-delay="0">
-                <span>SELF-SERVICE PRINT KIOSK · GCASH AND BANK TRANSFER</span>
+                <svg class="icon icon-sm" aria-hidden="true">
+                    <use href="/icons/icons.svg?v=7#printer"></use>
+                </svg>
+                <span>SELF-SERVICE PRINT KIOSK</span>
             </div>
 
             <h1 class="hero-title" data-motion="hero" data-delay="65">
-                Print straight from your phone.<br />
-                <span class="title-accent">No USBs. Just upload and print.</span>
+                Print on campus <span class="title-accent">from your phone.</span>
             </h1>
 
-            <p class="hero-sub" data-motion="hero" data-delay="130">
-                Upload PDFs from anywhere, get ink-based pricing, pay with GCash or bank transfer, and collect your
-                pages with a 6-digit PIN at the kiosk.
+            <p class="hero-sub" data-motion="hero" data-delay="120">
+                Upload your PDFs and see the exact price before you pay. No USB needed.
             </p>
 
-            <div class="hero-tagline" data-motion="hero" data-delay="180">
-                “qopy mo, qopy ko, qopy nating lahat!”
+            <div class="hero-cta-row" data-motion="hero" data-delay="175">
+                <a href="/pay.html" class="hero-btn-primary" data-pay-link>
+                    <svg class="icon icon-btn" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#upload"></use>
+                    </svg>
+                    <span>Upload PDFs</span>
+                </a>
+                <a href="/pay.html?tab=track" class="hero-btn-secondary" data-pay-link data-pay-tab="track">
+                    <svg class="icon icon-btn" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#search"></use>
+                    </svg>
+                    <span>Track Order</span>
+                </a>
             </div>
 
-            <div class="hero-rates" data-motion="hero" data-delay="230">
-                <div class="rate-stat">
-                    <span class="rate-stat-label">BLACK AND WHITE</span>
-                    <strong class="rate-stat-val">₱2 - ₱5 / pg</strong>
-                </div>
-                <div class="rate-stat">
-                    <span class="rate-stat-label">FULL COLOR</span>
-                    <strong class="rate-stat-val">₱5 - ₱12 / pg</strong>
-                </div>
+            <div class="hero-pay-meta" data-motion="hero" data-delay="215">
+                <span class="hero-pay-item">
+                    <svg class="icon icon-pay" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#gcash"></use>
+                    </svg>
+                    <strong>GCash</strong>
+                </span>
+                <span class="meta-sep" aria-hidden="true"></span>
+                <span class="hero-pay-item">
+                    <svg class="icon icon-pay" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#bank"></use>
+                    </svg>
+                    <strong>Other Banks</strong>
+                    <span>₱10 Minimum</span>
+                </span>
             </div>
         </div>
 
-        <!-- Interactive Print Card -->
-        <section id="kiosk-card" class="app-card-wrap" data-motion="hero" data-delay="145">
-            <div class="box spotlight-card">
-                <div class="top-row">
-                    <div id="card-kiosk-kicker" class="card-kicker">ADVANCE PAY</div>
-                    <div id="ws-pill" class="pill">Connecting…</div>
-                </div>
-                <div id="mode-subtitle" class="sub">Upload from anywhere, release with a 6-digit PIN</div>
-
-                <div id="tab-bar" class="tab-bar" role="tablist">
-                    <div id="tab-indicator" class="tab-indicator" aria-hidden="true"></div>
-                    <button type="button" id="tab-new" class="tab-btn active" role="tab" aria-selected="true">New
-                        Print</button>
-                    <button type="button" id="tab-track" class="tab-btn" role="tab" aria-selected="false">
-                        <span>Track Order</span>
-                        <span id="recent-count-badge" class="tab-count" style="display:none;">0</span>
-                    </button>
+        <!-- Two-Column Hero Utility Cards (Price Estimation First for Mobile Priority) -->
+        <div class="hero-cards-grid" data-motion="hero" data-delay="240">
+            <!-- First Card: Interactive Price Estimation -->
+            <section id="kiosk-preview" class="box spotlight-card estimator-box hero-estimator-card"
+                aria-label="Quick print price estimation">
+                <div class="est-card-head">
+                    <svg class="icon icon-pin-accent" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#file-text"></use>
+                    </svg>
+                    <h2>Price Estimation</h2>
                 </div>
 
-                <!-- NEW PRINT -->
-                <div id="panel-new">
-                    <form id="order-form" autocomplete="off">
-                        <div id="selected-kiosk-bar" class="kiosk-target-bar">
-                            <div class="kiosk-target-info">
-                                <span class="kiosk-target-label">KIOSK</span>
-                                <div class="kiosk-target-name-row">
-                                    <strong id="card-kiosk-name">Loading kiosk…</strong>
-                                </div>
-                                <span id="card-kiosk-loc" class="kiosk-target-loc"></span>
-                            </div>
-                            <button type="button" id="change-kiosk-btn" class="kiosk-change-btn">Switch</button>
-                        </div>
-
-                        <label>PDF Document(s)</label>
-                        <input id="pdf-input" type="file" accept=".pdf,application/pdf" multiple hidden />
-                        <button type="button" id="add-files-btn" class="file-drop-btn">
-                            <span class="file-drop-title">+ Drop PDFs here or click to browse</span>
-                            <small>Up to 20 PDFs · 50 MB total · Merged in order</small>
+                <!-- Sliding Segmented Color Toggle -->
+                <div class="est-group">
+                    <span class="est-label">Color Mode</span>
+                    <div id="est-color-bar" class="tab-bar" role="radiogroup" aria-label="Color Mode">
+                        <div id="est-color-indicator" class="tab-indicator" aria-hidden="true"></div>
+                        <button type="button" class="tab-btn active" data-est-color="bw" aria-checked="true">
+                            <svg class="icon icon-sm" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#droplet"></use>
+                            </svg>
+                            <span>Black and White</span>
                         </button>
-
-                        <div id="file-queue" class="file-queue" style="display:none;"></div>
-                        <div id="queue-summary" class="queue-summary" style="display:none;"></div>
-
-                        <div id="advance-fields">
-                            <label for="color-mode">Color Mode</label>
-                            <select id="color-mode" name="color_mode">
-                                <option value="bw">Black and White (₱2-₱5/page by ink)</option>
-                                <option value="color">Colored (₱5-₱12/page by ink)</option>
-                            </select>
-
-                            <div class="two-col">
-                                <div>
-                                    <label for="paper-size">Paper Size</label>
-                                    <select id="paper-size" name="paper_size">
-                                        <option value="a4">A4</option>
-                                        <option value="short">Short (Letter)</option>
-                                        <option value="long">Long (Legal)</option>
-                                    </select>
-                                </div>
-                                <div>
-                                    <label for="copies-input">Copies</label>
-                                    <input id="copies-input" type="number" name="copies" value="1" min="1" max="500"
-                                        required />
-                                </div>
-                            </div>
-                        </div>
-
-                        <button id="submit-btn" type="submit" disabled>Upload and Calculate Price</button>
-                    </form>
-
-                    <div id="error" class="err"></div>
-                    <div id="result" class="card" style="display:none;"></div>
-                </div>
-
-                <!-- TRACK ORDER -->
-                <div id="panel-track" style="display:none;">
-                    <form id="track-form" autocomplete="off">
-                        <label for="track-input">Order Code or Order Link</label>
-                        <div class="track-row">
-                            <input id="track-input" type="text" placeholder="e.g. QPY-8EE6546E" spellcheck="false"
-                                required />
-                            <button id="track-btn" type="submit" class="track-submit">Track</button>
-                        </div>
-                        <p class="track-hint">Check your order status on any device with your 8-character Order Code or
-                            tracking link.</p>
-                    </form>
-                    <div id="track-error" class="err"></div>
-
-                    <div id="recent-orders-wrap" class="recent-wrap" style="display:none;">
-                        <div class="recent-header">
-                            <span>Recent Orders on This Device</span>
-                            <button type="button" id="clear-recent-btn" class="text-btn">Clear</button>
-                        </div>
-                        <div id="recent-orders-list" class="recent-list"></div>
+                        <button type="button" class="tab-btn" data-est-color="color" aria-checked="false">
+                            <svg class="icon icon-sm" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#palette"></use>
+                            </svg>
+                            <span>Full Color</span>
+                        </button>
                     </div>
                 </div>
 
-                <div id="health-bar" class="health" style="display:none;"></div>
+                <!-- Paper Size + Number of Pages Row -->
+                <div class="est-two-col">
+                    <div class="est-group">
+                        <span class="est-label">Paper Size</span>
+                        <div class="est-size-row" role="radiogroup" aria-label="Paper Size">
+                            <button type="button" class="est-pill-btn active" data-est-size="a4">A4</button>
+                            <button type="button" class="est-pill-btn" data-est-size="short">Short</button>
+                            <button type="button" class="est-pill-btn" data-est-size="long">Long</button>
+                        </div>
+                    </div>
+
+                    <div class="est-group">
+                        <span class="est-label">Number of Pages</span>
+                        <div class="est-stepper">
+                            <button type="button" id="est-pages-dec" class="est-step-btn"
+                                aria-label="Decrease pages">&minus;</button>
+                            <input id="est-pages-input" class="est-pages-input" type="number" min="1" max="500"
+                                value="10" aria-label="Number of pages" />
+                            <button type="button" id="est-pages-inc" class="est-step-btn"
+                                aria-label="Increase pages">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Animated Price Readout + Action -->
+                <div class="est-result-panel est-result-split">
+                    <div class="est-result-left">
+                        <span class="est-result-kicker">ESTIMATED TOTAL</span>
+                        <div id="est-price-range" class="est-price-range">₱20 – ₱40</div>
+                        <div id="est-price-breakdown" class="est-price-sub">
+                            <span>₱2 light ink</span>
+                            <span class="meta-sep" aria-hidden="true"></span>
+                            <span>₱4 heavy ink per page</span>
+                        </div>
+                        <div class="est-price-note">Exact price after upload</div>
+                    </div>
+
+                    <a id="hero-commit-btn" href="/pay.html" class="commit-link-btn">
+                        <span>Get Exact Price</span>
+                        <svg class="icon icon-btn" aria-hidden="true">
+                            <use href="/icons/icons.svg?v=7#arrow-right"></use>
+                        </svg>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Second Card: Active Kiosk Live Mini-Map -->
+            <section class="box spotlight-card hero-kiosk-card" aria-label="Selected kiosk status">
+                <div class="hero-kiosk-map-banner">
+                    <div id="hero-kiosk-map" class="kiosk-map hero-kiosk-map"></div>
+                    <div class="hero-kiosk-map-scrim" aria-hidden="true"></div>
+
+                    <div id="hero-kiosk-pill" class="hero-kiosk-pill">
+                        <svg class="icon icon-status" aria-hidden="true">
+                            <use href="/icons/icons.svg?v=7#status-dot"></use>
+                        </svg>
+                        <span id="hero-kiosk-state">Checking…</span>
+                    </div>
+
+                    <a href="/kiosks.html?return=/" id="hero-change-kiosk-btn" class="hero-change-kiosk-btn">
+                        <svg class="icon icon-sm" aria-hidden="true">
+                            <use href="/icons/icons.svg?v=7#map-pin"></use>
+                        </svg>
+                        <span>Change Kiosk</span>
+                    </a>
+                </div>
+
+                <div class="hero-kiosk-body">
+                    <div class="hero-kiosk-place">
+                        <div class="hero-kiosk-title-row">
+                            <svg class="icon icon-pin-accent" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#map-pin"></use>
+                            </svg>
+                            <strong id="hero-kiosk-name">Checking kiosk…</strong>
+                        </div>
+                    </div>
+
+                    <div class="hero-rates hero-kiosk-rates">
+                        <div class="rate-stat">
+                            <span class="rate-stat-label">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#droplet"></use>
+                                </svg>
+                                <span>BLACK AND WHITE</span>
+                            </span>
+                            <div class="rate-stat-row">
+                                <strong class="rate-stat-val">₱2 – ₱5</strong>
+                                <span class="rate-stat-unit">per page</span>
+                            </div>
+                        </div>
+                        <div class="rate-stat">
+                            <span class="rate-stat-label">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#palette"></use>
+                                </svg>
+                                <span>FULL COLOR</span>
+                            </span>
+                            <div class="rate-stat-row">
+                                <strong class="rate-stat-val">₱5 – ₱12</strong>
+                                <span class="rate-stat-unit">per page</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Animated 3-Step Flow Bar -->
+        <div class="hero-flow-strip" data-motion="hero" data-delay="285" aria-label="Three-step print flow">
+            <div class="flow-step active" data-flow-step="0">
+                <svg class="icon icon-sm" aria-hidden="true">
+                    <use href="/icons/icons.svg?v=7#upload"></use>
+                </svg>
+                <span class="flow-num">01</span>
+                <span>Upload PDFs</span>
             </div>
-        </section>
+            <span class="hero-flow-line" aria-hidden="true"></span>
+            <div class="flow-step" data-flow-step="1">
+                <svg class="icon icon-sm" aria-hidden="true">
+                    <use href="/icons/icons.svg?v=7#credit-card"></use>
+                </svg>
+                <span class="flow-num">02</span>
+                <span>Pay Online</span>
+            </div>
+            <span class="hero-flow-line" aria-hidden="true"></span>
+            <div class="flow-step" data-flow-step="2">
+                <svg class="icon icon-sm" aria-hidden="true">
+                    <use href="/icons/icons.svg?v=7#check"></use>
+                </svg>
+                <span class="flow-num">03</span>
+                <span>Enter PIN</span>
+            </div>
+        </div>
     </main>
+
+    <!-- HARDWARE SHOWCASE (Side-by-Side Immediately After Hero) -->
+    <section id="hardware-showcase" class="scroll-stage scroll-stage-split"
+        aria-label="Epson EcoTank L3210 interactive showcase">
+        <div class="scroll-stage-sticky">
+            <div class="stage-mobile-header stage-top-bar" aria-hidden="true">
+                <span class="mobile-kicker">EPSON ECOTANK L3210</span>
+                <div class="mobile-steps">
+                    <span class="mobile-dot active"></span>
+                    <span class="mobile-dot"></span>
+                    <span class="mobile-dot"></span>
+                    <span class="mobile-dot"></span>
+                    <span id="stage-mobile-step" class="mobile-step-num">01 / 04</span>
+                </div>
+            </div>
+
+            <div class="stage-split-inner">
+                <!-- Alternating Story Beats (Full-Screen Desktop) / Centered Captions (Mobile) -->
+                <div class="stage-beats">
+                    <div class="stage-beat beat-center" data-start="0" data-end="0.22">
+                        <span class="stage-tag">
+                            <svg class="icon icon-sm" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#printer"></use>
+                            </svg>
+                            <span>EPSON ECOTANK L3210</span>
+                        </span>
+                        <h2>Meet the kiosk behind qopy<span class="dot">.</span></h2>
+                        <p>Built on an Epson EcoTank L3210 with self-service cloud printing right on campus.</p>
+                    </div>
+
+                    <div class="stage-beat beat-left" data-start="0.26" data-end="0.50">
+                        <span class="stage-tag">
+                            <span class="stage-tag-num">01</span>
+                            <span>INK COVERAGE</span>
+                        </span>
+                        <h2>Priced by ink, not flat rates.</h2>
+                        <p>Each page is scanned at 72 DPI so plain text stays at light rates and heavy graphics are
+                            quoted fairly.</p>
+                    </div>
+
+                    <div class="stage-beat beat-right" data-start="0.56" data-end="0.80">
+                        <span class="stage-tag">
+                            <span class="stage-tag-num">02</span>
+                            <span>PAY ONLINE</span>
+                        </span>
+                        <h2>Pay on your phone, skip the line.</h2>
+                        <p>Pay via GCash or supported banks. Your order updates automatically once payment clears.</p>
+                    </div>
+
+                    <div class="stage-beat beat-center beat-final" data-start="0.84" data-end="1">
+                        <div class="beat-final-copy">
+                            <span class="stage-tag">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#printer"></use>
+                                </svg>
+                                <span>AT THE KIOSK</span>
+                            </span>
+                            <h2>Print with your PIN</h2>
+                            <p>Your 6-digit PIN appears after payment. Tap <strong>Redeem PIN</strong> on the kiosk,
+                                enter the code, then load your paper.</p>
+                        </div>
+                        <a href="/pay.html?tab=saved" class="stage-cta-btn stage-cta-saved" data-pay-link
+                            data-pay-tab="saved">
+                            <svg class="icon icon-btn" aria-hidden="true">
+                                <use href="/icons/icons.svg?v=7#file-text"></use>
+                            </svg>
+                            <span>View Saved Orders</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Full-Screen Desktop Canvas / Feathered Mobile Canvas -->
+                <div class="stage-visual-col">
+                    <div class="stage-canvas-wrap">
+                        <canvas id="stage-canvas" class="stage-canvas"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stage-vignette" aria-hidden="true"></div>
+            <div class="stage-side-scrim" aria-hidden="true"></div>
+            <div class="stage-edge-blend stage-edge-top" aria-hidden="true"></div>
+            <div class="stage-edge-blend stage-edge-bottom" aria-hidden="true"></div>
+
+            <div id="stage-loader" class="stage-loader" role="status" aria-live="polite">
+                <div class="stage-spinner"></div>
+                <div class="stage-loader-meta">
+                    <span class="stage-loader-label">LOADING HARDWARE PREVIEW</span>
+                    <span id="stage-loader-pct" class="stage-loader-pct">0%</span>
+                </div>
+            </div>
+
+            <div class="stage-hairline" aria-hidden="true">
+                <div id="stage-progress-fill" class="stage-hairline-fill"></div>
+            </div>
+        </div>
+    </section>
 
     <!-- HOW IT WORKS -->
     <section id="how-it-works" class="section" data-motion="reveal">
@@ -215,7 +460,7 @@
                 <article class="feature-card spotlight-card" data-motion="stagger-item">
                     <div class="step-num">03</div>
                     <h3>Pay via GCash or Bank</h3>
-                    <p>Pay with GCash or supported banks (Maya, BPI, SeaBank, GoTyme). Your order updates once payment
+                    <p>Pay with GCash or supported banks (Maya, BPI, MariBank, GoTyme). Your order updates once payment
                         clears.</p>
                 </article>
 
@@ -240,49 +485,102 @@
         <div class="pricing-grid">
             <div class="price-card spotlight-card" data-motion="stagger-item">
                 <div class="price-card-head">
-                    <span class="price-badge">Black and White</span>
+                    <span class="price-badge">
+                        <svg class="icon icon-sm" aria-hidden="true">
+                            <use href="/icons/icons.svg?v=7#droplet"></use>
+                        </svg>
+                        <span>Black and White</span>
+                    </span>
                     <span class="price-range">₱2 - ₱5 / page</span>
                 </div>
                 <div class="price-rows">
-                    <div class="price-row"><span>Light Ink · A4 / Short</span><strong>₱2</strong></div>
-                    <div class="price-row"><span>Light Ink · Long (Legal)</span><strong>₱3</strong></div>
-                    <div class="price-row"><span>Heavy Ink · A4 / Short</span><strong>₱4</strong></div>
-                    <div class="price-row"><span>Heavy Ink · Long (Legal)</span><strong>₱5</strong></div>
-                    <div class="price-row muted"><span>Walk-In Photocopy (A4/Short · Long)</span><strong>₱3 ·
-                            ₱4</strong></div>
+                    <div class="price-row">
+                        <span class="price-row-label"><span class="tier-tag light">Light</span>A4 / Short</span>
+                        <strong>₱2</strong>
+                    </div>
+                    <div class="price-row">
+                        <span class="price-row-label"><span class="tier-tag light">Light</span>Long (Legal)</span>
+                        <strong>₱3</strong>
+                    </div>
+                    <div class="price-row">
+                        <span class="price-row-label"><span class="tier-tag heavy">Heavy</span>A4 / Short</span>
+                        <strong>₱4</strong>
+                    </div>
+                    <div class="price-row">
+                        <span class="price-row-label"><span class="tier-tag heavy">Heavy</span>Long (Legal)</span>
+                        <strong>₱5</strong>
+                    </div>
+                    <div class="price-row muted">
+                        <span>Walk-In Photocopy <small>(A4/Short / Long)</small></span>
+                        <strong>₱3 / ₱4</strong>
+                    </div>
                 </div>
             </div>
 
             <div class="price-card featured spotlight-card" data-motion="stagger-item">
                 <div class="price-card-head">
-                    <span class="price-badge accent">Full Color</span>
+                    <span class="price-badge accent">
+                        <svg class="icon icon-sm" aria-hidden="true">
+                            <use href="/icons/icons.svg?v=7#palette"></use>
+                        </svg>
+                        <span>Full Color</span>
+                    </span>
                     <span class="price-range">₱5 - ₱12 / page</span>
                 </div>
                 <div class="price-rows">
-                    <div class="price-row"><span>Light Ink · A4 / Short</span><strong>₱5</strong></div>
-                    <div class="price-row"><span>Light Ink · Long (Legal)</span><strong>₱7</strong></div>
-                    <div class="price-row"><span>Heavy Ink · A4 / Short</span><strong>₱10</strong></div>
-                    <div class="price-row"><span>Heavy Ink · Long (Legal)</span><strong>₱12</strong></div>
-                    <div class="price-row muted"><span>Walk-In Photocopy (A4/Short · Long)</span><strong>₱6 ·
-                            ₱8</strong></div>
+                    <div class="price-row">
+                        <span class="price-row-label"><span class="tier-tag light">Light</span>A4 / Short</span>
+                        <strong>₱5</strong>
+                    </div>
+                    <div class="price-row">
+                        <span class="price-row-label"><span class="tier-tag light">Light</span>Long (Legal)</span>
+                        <strong>₱7</strong>
+                    </div>
+                    <div class="price-row">
+                        <span class="price-row-label"><span class="tier-tag heavy">Heavy</span>A4 / Short</span>
+                        <strong>₱10</strong>
+                    </div>
+                    <div class="price-row">
+                        <span class="price-row-label"><span class="tier-tag heavy">Heavy</span>Long (Legal)</span>
+                        <strong>₱12</strong>
+                    </div>
+                    <div class="price-row muted">
+                        <span>Walk-In Photocopy <small>(A4/Short / Long)</small></span>
+                        <strong>₱6 / ₱8</strong>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="info-strip" data-motion="stagger-item">
+        <div class="info-strip info-strip-two" data-motion="stagger-item">
             <div class="strip-item">
-                <span class="strip-label">Accepted Payments</span>
-                <span class="strip-val">GCash · Maya · BPI · SeaBank · GoTyme</span>
+                <span class="strip-label">
+                    <svg class="icon icon-sm" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#bank"></use>
+                    </svg>
+                    <span>Accepted Payments</span>
+                </span>
+                <div class="strip-tags strip-tags-payments">
+                    <span class="strip-tag">GCash</span>
+                    <span class="strip-tag">Maya</span>
+                    <span class="strip-tag">BPI</span>
+                    <span class="strip-tag">MariBank</span>
+                    <span class="strip-tag">GoTyme</span>
+                </div>
             </div>
             <div class="strip-divider"></div>
             <div class="strip-item">
-                <span class="strip-label">Paper Sizes</span>
-                <span class="strip-val">A4 · Short (8.5x11) · Long (8.5x13)</span>
-            </div>
-            <div class="strip-divider"></div>
-            <div class="strip-item">
-                <span class="strip-label">Active Unit</span>
-                <span id="live-kiosk-badge" class="strip-val mono">kiosk-01 · Checking…</span>
+                <span class="strip-label">
+                    <svg class="icon icon-sm" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#file-text"></use>
+                    </svg>
+                    <span>Paper Sizes</span>
+                </span>
+                <div class="strip-tags strip-tags-sizes">
+                    <span class="strip-tag">A4</span>
+                    <span class="strip-tag">Short (8.5×11)</span>
+                    <span class="strip-tag">Long (8.5×13)</span>
+                </div>
             </div>
         </div>
     </section>
@@ -293,16 +591,22 @@
             <div>
                 <span class="section-kicker">KIOSK LOCATIONS</span>
                 <h2>Pick the qopy unit nearest you.</h2>
-                <p>Select any online kiosk below or on the map to send your next PDF upload and 6-digit PIN to that
-                    printer.</p>
+                <p>Explore our campus kiosks and get directions to the nearest print station.</p>
             </div>
-            <button type="button" id="locate-me-btn" class="locate-btn">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="12" cy="12" r="3" />
-                    <path d="M12 2v3m0 14v3M2 12h3m14 0h3" />
-                </svg>
-                <span>Sort by Nearest</span>
-            </button>
+            <div class="locations-head-actions">
+                <button type="button" id="locate-me-btn" class="locate-btn">
+                    <svg class="icon icon-locate" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#crosshair"></use>
+                    </svg>
+                    <span>Sort by Nearest</span>
+                </button>
+                <a href="/kiosks.html?return=/" id="see-all-kiosks-btn" class="locate-link-btn">
+                    <span>See All Kiosks</span>
+                    <svg class="icon icon-sm" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#arrow-right"></use>
+                    </svg>
+                </a>
+            </div>
         </div>
 
         <div class="locations-grid">
@@ -321,77 +625,72 @@
         </div>
     </section>
 
-    <!-- HARDWARE SHOWCASE -->
-    <section id="hardware-showcase" class="scroll-stage" aria-label="Epson EcoTank L3210 interactive showcase">
-        <div class="scroll-stage-sticky">
-            <div class="stage-mobile-header" aria-hidden="true">
-                <span class="mobile-kicker">EPSON ECOTANK L3210</span>
-                <div class="mobile-steps">
-                    <span class="mobile-dot active"></span>
-                    <span class="mobile-dot"></span>
-                    <span class="mobile-dot"></span>
-                    <span class="mobile-dot"></span>
-                    <span id="stage-mobile-step" class="mobile-step-num">01 / 04</span>
-                </div>
-            </div>
-
-            <div class="stage-canvas-wrap">
-                <canvas id="stage-canvas" class="stage-canvas"></canvas>
-            </div>
-
-            <div class="stage-edge-blend stage-edge-top" aria-hidden="true"></div>
-            <div class="stage-edge-blend stage-edge-bottom" aria-hidden="true"></div>
-            <div class="stage-vignette" aria-hidden="true"></div>
-            <div class="stage-side-scrim" aria-hidden="true"></div>
-
-            <div id="stage-loader" class="stage-loader" role="status" aria-live="polite">
-                <div class="stage-spinner"></div>
-                <div class="stage-loader-meta">
-                    <span class="stage-loader-label">LOADING HARDWARE PREVIEW</span>
-                    <span id="stage-loader-pct" class="stage-loader-pct">0%</span>
-                </div>
-            </div>
-
-            <div class="stage-beats">
-                <div class="stage-beat beat-center" data-start="0" data-end="0.22">
-                    <span class="stage-tag">EPSON ECOTANK L3210</span>
-                    <h2>Meet the kiosk behind qopy<span class="dot">.</span></h2>
-                    <p>Built on an Epson EcoTank L3210 with self-service cloud printing.</p>
-                </div>
-
-                <div class="stage-beat beat-left" data-start="0.26" data-end="0.50">
-                    <span class="stage-tag">01 · INK COVERAGE</span>
-                    <h2>Priced by ink, not flat rates.</h2>
-                    <p>Each page is scanned at 72 DPI so plain text stays light-rate and heavy graphics are quoted
-                        fairly.</p>
-                </div>
-
-                <div class="stage-beat beat-right" data-start="0.56" data-end="0.80">
-                    <span class="stage-tag">02 · CASHLESS PAYMENT</span>
-                    <h2>Pay on your phone, get your PIN.</h2>
-                    <p>Pay via GCash or supported banks. Your 6-digit release PIN appears once payment clears.</p>
-                </div>
-
-                <div class="stage-beat beat-center beat-final" data-start="0.84" data-end="1">
-                    <div class="beat-final-copy">
-                        <span class="stage-tag">03 · START PRINTING</span>
-                        <h2>qopy mo, qopy ko, qopy nating lahat.</h2>
-                    </div>
-                    <a href="#kiosk-card" id="stage-cta-btn" class="stage-cta-btn">Upload Your PDF ↑</a>
-                </div>
-            </div>
-
-            <div class="stage-hairline" aria-hidden="true">
-                <div id="stage-progress-fill" class="stage-hairline-fill"></div>
-            </div>
-        </div>
-    </section>
-
     <!-- FOOTER -->
-    <footer class="footer">
+    <footer id="contact" class="footer">
         <div class="footer-inner">
-            <div class="footer-brand">qopy<span class="dot">.</span> <span>Self-Service Print Kiosk</span></div>
-            <div class="footer-note">Uploaded PDFs are deleted right after printing or after 30 minutes of inactivity.
+            <div class="footer-columns">
+                <div class="footer-col">
+                    <div class="footer-heading">Explore</div>
+                    <ul class="footer-list">
+                        <li><a href="#how-it-works">How It Works</a></li>
+                        <li><a href="#pricing">Pricing</a></li>
+                        <li><a href="/faq.html">Frequently Asked Questions</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <div class="footer-heading">Kiosks</div>
+                    <ul class="footer-list">
+                        <li><a href="#hardware-showcase">Hardware</a></li>
+                        <li><a href="#locations">Locations</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <div class="footer-heading">Print</div>
+                    <ul class="footer-list">
+                        <li><a href="/pay.html" data-pay-link>New Order</a></li>
+                        <li><a href="/pay.html?tab=track" data-pay-link data-pay-tab="track">Track Order</a></li>
+                        <li><a href="/pay.html?tab=saved" data-pay-link data-pay-tab="saved">Saved Orders</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col footer-col-connect">
+                    <div class="footer-heading">Connect</div>
+                    <ul class="footer-list">
+                        <li>
+                            <a href="mailto:qopy.business@gmail.com" class="footer-icon-link">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#mail"></use>
+                                </svg>
+                                <span>qopy.business@gmail.com</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.facebook.com/qopyph" target="_blank" rel="noopener noreferrer"
+                                class="footer-icon-link">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#facebook"></use>
+                                </svg>
+                                <span>facebook.com/qopyph</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <p class="footer-note">
+                Uploaded PDFs are deleted automatically after printing or 30 minutes of inactivity. Static QR payments
+                must be exact.
+            </p>
+
+            <div class="footer-bottom">
+                <span class="footer-copy">Copyright &copy; 2027 qopy. All rights reserved.</span>
+                <div class="footer-legal-links">
+                    <a href="/legal.html">Terms and Conditions</a>
+                    <a href="/legal.html#privacy">Privacy Policy</a>
+                    <a href="/legal.html#contact-legal">Contact Us</a>
+                </div>
             </div>
         </div>
     </footer>

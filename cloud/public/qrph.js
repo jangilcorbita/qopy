@@ -5,19 +5,50 @@ const EMBLEM_RATIO = 0.88;
 
 const emblemImg = new Image();
 let emblemReady = false;
+let emblemSettled = false;
 let onReadyCallback = null;
+const settledWaiters = [];
+
+function resolveEmblemWaiters() {
+    if (emblemSettled) return;
+    emblemSettled = true;
+    while (settledWaiters.length) {
+        const fn = settledWaiters.shift();
+        try { fn(); } catch { }
+    }
+}
 
 emblemImg.onload = () => {
     emblemReady = emblemImg.naturalWidth > 0;
+    resolveEmblemWaiters();
     if (emblemReady && typeof onReadyCallback === "function") onReadyCallback();
 };
 emblemImg.onerror = () => {
     emblemReady = false;
+    resolveEmblemWaiters();
 };
 emblemImg.src = "/icons/qr_emblem.png";
+if (emblemImg.complete) {
+    emblemReady = emblemImg.naturalWidth > 0;
+    resolveEmblemWaiters();
+}
 
 export function setOnEmblemReady(cb) {
     onReadyCallback = cb;
+}
+
+export function whenQrReady(timeoutMs = 500) {
+    if (emblemSettled) return Promise.resolve();
+    return new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+            if (done) return;
+            done = true;
+            resolve();
+        };
+        settledWaiters.push(finish);
+        setTimeout(finish, timeoutMs);
+    });
 }
 
 function crc16CcittFalse(str) {

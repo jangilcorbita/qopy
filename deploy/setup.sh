@@ -87,6 +87,8 @@ if [ ! -f /etc/qopy.env ] || [ "$FORCE_ENV" -eq 1 ]; then
         printf 'QOPY_KIOSK_ID=%s\n' "${QOPY_KIOSK_ID:-kiosk-01}"
         printf 'QOPY_PRINTER_NAME=%s\n' "${QOPY_PRINTER_NAME:-Epson_L3210}"
         printf 'QOPY_DRY_RUN=%s\n' "${QOPY_DRY_RUN:-false}"
+        printf 'QOPY_PRINT_TIMEOUT_PER_SHEET=%s\n' "${QOPY_PRINT_TIMEOUT_PER_SHEET:-35}"
+        printf 'QOPY_RELEASE_PIN_ON_PRINT_ERROR=%s\n' "${QOPY_RELEASE_PIN_ON_PRINT_ERROR:-true}"
         printf 'QOPY_CLOUD_URL=%s\n' "${QOPY_CLOUD_URL:-}"
         printf 'QOPY_PI_SECRET=%s\n' "${QOPY_PI_SECRET:-}"
         printf 'QOPY_QRPH_ACCOUNT=%s\n' "${QOPY_QRPH_ACCOUNT:-}"
@@ -96,6 +98,15 @@ if [ ! -f /etc/qopy.env ] || [ "$FORCE_ENV" -eq 1 ]; then
     echo "      Wrote /etc/qopy.env (chmod 600)."
 else
     echo "      Keeping existing /etc/qopy.env (use --force-env to overwrite)."
+    sudo sed -i -e '$a\' /etc/qopy.env
+    if ! sudo grep -qE '^QOPY_PRINT_TIMEOUT_PER_SHEET=' /etc/qopy.env; then
+        printf 'QOPY_PRINT_TIMEOUT_PER_SHEET=%s\n' "${QOPY_PRINT_TIMEOUT_PER_SHEET:-35}" | sudo tee -a /etc/qopy.env >/dev/null
+        echo "      Appended QOPY_PRINT_TIMEOUT_PER_SHEET default to /etc/qopy.env."
+    fi
+    if ! sudo grep -qE '^QOPY_RELEASE_PIN_ON_PRINT_ERROR=' /etc/qopy.env; then
+        printf 'QOPY_RELEASE_PIN_ON_PRINT_ERROR=%s\n' "${QOPY_RELEASE_PIN_ON_PRINT_ERROR:-true}" | sudo tee -a /etc/qopy.env >/dev/null
+        echo "      Appended QOPY_RELEASE_PIN_ON_PRINT_ERROR default to /etc/qopy.env."
+    fi
 fi
 
 # Read configured unit ID and printer name safely
@@ -129,6 +140,41 @@ else
     fi
 fi
 
+# Enforce stop-printer policy so jams/disconnects pause cleanly for touchscreen recovery
+if lpstat -p "$PRINTER_NAME" >/dev/null 2>&1; then
+    sudo lpadmin -p "$PRINTER_NAME" -o printer-error-policy=stop-printer || true
+    sudo cupsenable "$PRINTER_NAME" || true
+    sudo cupsaccept "$PRINTER_NAME" || true
+    echo "      Enforced CUPS printer-error-policy=stop-printer on '$PRINTER_NAME'."
+fi
+
+# Allow qopy.service user to resume/cancel CUPS queues without interactive sudo prompts
+echo "Configuring passwordless CUPS recovery permissions"
+CUPSENABLE_BIN="$(PATH="$PATH:/usr/sbin:/sbin" command -v cupsenable || echo /usr/sbin/cupsenable)"
+CUPSACCEPT_BIN="$(PATH="$PATH:/usr/sbin:/sbin" command -v cupsaccept || echo /usr/sbin/cupsaccept)"
+CANCEL_BIN="$(PATH="$PATH:/usr/sbin:/sbin" command -v cancel || echo /usr/bin/cancel)"
+SUDOERS_TMP="$(mktemp)"
+cat <<SUDOEOF > "$SUDOERS_TMP"
+$TARGET_USER ALL=(root) NOPASSWD: $CUPSENABLE_BIN, $CUPSACCEPT_BIN, $CANCEL_BIN
+SUDOEOF
+if sudo visudo -cf "$SUDOERS_TMP" >/dev/null 2>&1; then
+    sudo install -m 440 -o root -g root "$SUDOERS_TMP" /etc/sudoers.d/qopy-cups
+    echo "      Installed /etc/sudoers.d/qopy-cups."
+else
+    rm -f "$SUDOERS_TMP"
+    echo "ERROR: Generated sudoers rule failed visudo validation."
+    exit 1
+fi
+rm -f "$SUDOERS_TMP"
+
+# Validate Python modules before restarting services
+echo "Validating Python modules"
+run_as_user "$REPO_DIR/.venv/bin/python" -m py_compile \
+    "$REPO_DIR/app.py" \
+    "$REPO_DIR/pricing.py" \
+    "$REPO_DIR/cloud_worker.py" \
+    "$REPO_DIR/printer_monitor.py"
+
 # Systemd Units
 echo "Installing systemd services"
 sudo tee /etc/systemd/system/qopy.service >/dev/null <<SERVICE
@@ -154,8 +200,8 @@ SERVICE
 sudo tee /etc/systemd/system/qopy-worker.service >/dev/null <<WORKER
 [Unit]
 Description=qopy Cloud Ink-Pricing Worker
-After=network-online.target
-Wants=network-online.target
+After=network-online.target cups.service
+Wants=network-online.target cups.service
 
 [Service]
 Type=simple
@@ -224,10 +270,13 @@ if command -v raspi-config >/dev/null 2>&1; then
 fi
 
 # Final Verification
+PRINTER_POLICY="$(lpoptions -p "$PRINTER_NAME" 2>/dev/null | grep -oE 'printer-error-policy=[^ ]+' | cut -d= -f2 || true)"
+
 echo ""
 echo " qopy provisioning complete!"
 printf "  Kiosk ID            : %s\n" "$UNIT_KIOSK_ID"
-printf "  Printer queue       : %s\n" "$PRINTER_NAME"
+printf "  Printer queue       : %s (error-policy: %s)\n" "$PRINTER_NAME" "${PRINTER_POLICY:-not-configured}"
+printf "  CUPS sudoers        : %s\n" "$([ -f /etc/sudoers.d/qopy-cups ] && echo installed || echo missing)"
 printf "  qopy.service        : %s\n" "$(sudo systemctl is-active qopy.service || true)"
 printf "  qopy-worker.service : %s\n" "$(sudo systemctl is-active qopy-worker.service || true)"
 printf "  cups.service        : %s\n" "$(sudo systemctl is-active cups.service || true)"

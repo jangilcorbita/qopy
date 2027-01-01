@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FAQs</title>
+    <meta name="description"
+        content="Frequently asked questions and interactive guides for printing with qopy self-service print kiosks." />
+    <link rel="canonical" href="https://print.qopy.workers.dev/faq.html" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="qopy" />
+    <meta property="og:title" content="FAQs" />
+    <meta property="og:description"
+        content="Interactive answers and step-by-step guides for printing PDFs, ink pricing, GCash and bank transfers, and PIN release." />
+    <meta property="og:url" content="https://print.qopy.workers.dev/faq.html" />
+    <meta property="og:image" content="https://print.qopy.workers.dev/icons/favicon.png" />
+
+    <link rel="icon" href="/icons/favicon.ico?v=3" sizes="any" />
+    <link rel="icon" type="image/svg+xml" href="/icons/favicon.svg?v=3" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=3" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/icons/favicon.png?v=3" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png?v=3" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <script src="/nav-boot.js?v=1"></script>
+    <link rel="stylesheet" href="/app.css?v=43" />
+    <script type="module" src="/nav.js?v=18"></script>
+    <script type="module" src="/faq.js?v=5"></script>
+</head>
+
+<body class="subpage">
+    <div class="ambient-bg" aria-hidden="true">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Sticky Glass Navbar -->
+    <header class="navbar">
+        <div class="nav-inner">
+            <a href="/" class="nav-brand">qopy<span class="dot">.</span></a>
+
+            <nav id="primary-nav" class="nav-links" aria-label="Primary navigation">
+                <a href="/">Home</a>
+                <a href="/pay.html">New Order</a>
+                <a href="/pay.html?tab=track">Track Order</a>
+                <a href="/pay.html?tab=saved">
+                    <span>Saved Orders</span>
+                    <span id="nav-saved-count" class="nav-count-badge"></span>
+                </a>
+            </nav>
+
+            <div class="nav-actions">
+                <button type="button" id="nav-search-btn" class="nav-search-btn" aria-label="Search website"
+                    aria-expanded="false" aria-controls="nav-search-drawer">
+                    <svg class="icon icon-search-open" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#search"></use>
+                    </svg>
+                    <svg class="icon icon-search-close" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#x"></use>
+                    </svg>
+                </button>
+
+                <button type="button" id="nav-menu-btn" class="nav-menu-btn" aria-label="Toggle navigation menu"
+                    aria-expanded="false" aria-controls="primary-nav">
+                    <svg class="icon icon-menu-open" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#menu"></use>
+                    </svg>
+                    <svg class="icon icon-menu-close" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#x"></use>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="faq-page">
+        <div class="faq-head" data-motion="hero" data-delay="0">
+            <div class="eyebrow">
+                <svg class="icon icon-sm" aria-hidden="true">
+                    <use href="/icons/icons.svg?v=7#help-circle"></use>
+                </svg>
+                <span>HELP AND FAQS</span>
+            </div>
+            <h1 class="faq-title">Frequently Asked Questions</h1>
+            <p class="faq-sub">Select any question to read the quick answer and view its step-by-step explanation.</p>
+        </div>
+
+        <div id="faq-grid" class="faq-grid is-single" data-motion="hero" data-delay="85">
+            <!-- Left Card: Interactive Questions List (All Closed Initially) -->
+            <section class="box spotlight-card faq-card" aria-label="Common questions">
+                <div class="faq-card-head">
+                    <svg class="icon icon-pin-accent" aria-hidden="true">
+                        <use href="/icons/icons.svg?v=7#help-circle"></use>
+                    </svg>
+                    <h2>Common questions</h2>
+                </div>
+
+                <div id="faq-accordion" class="faq-list">
+                    <div class="faq-item" data-faq-key="how-to-print">
+                        <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-0">
+                            <span>How do I print with qopy?</span>
+                            <span class="faq-toggle-icon" aria-hidden="true">
+                                <svg class="icon icon-sm faq-icon-plus">
+                                    <use href="/icons/icons.svg?v=7#plus"></use>
+                                </svg>
+                                <svg class="icon icon-sm faq-icon-minus">
+                                    <use href="/icons/icons.svg?v=7#minus"></use>
+                                </svg>
+                            </span>
+                        </button>
+                        <div id="faq-panel-0" class="faq-panel" role="region" hidden>
+                            <div class="faq-panel-inner">
+                                <p>Place your order online from your phone or laptop, pay through our GCash Merchant QR
+                                    using GCash or a supported bank, then bring your 6-digit PIN and matching bond paper
+                                    to your chosen kiosk.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-faq-key="pricing">
+                        <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-1">
+                            <span>How is the price calculated?</span>
+                            <span class="faq-toggle-icon" aria-hidden="true">
+                                <svg class="icon icon-sm faq-icon-plus">
+                                    <use href="/icons/icons.svg?v=7#plus"></use>
+                                </svg>
+                                <svg class="icon icon-sm faq-icon-minus">
+                                    <use href="/icons/icons.svg?v=7#minus"></use>
+                                </svg>
+                            </span>
+                        </button>
+                        <div id="faq-panel-1" class="faq-panel" role="region" hidden>
+                            <div class="faq-panel-inner">
+                                <p>Every page is scanned at 72 DPI for ink coverage. Plain text under 18% uses Light
+                                    rates (₱2–₱3 Black and White, ₱5–₱7 Color), while dense charts, photos, or dark
+                                    slides use Heavy rates (₱4–₱5 Black and White, ₱10–₱12 Color).</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-faq-key="custom-editing">
+                        <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-2">
+                            <span>Can I customize settings per PDF or per page?</span>
+                            <span class="faq-toggle-icon" aria-hidden="true">
+                                <svg class="icon icon-sm faq-icon-plus">
+                                    <use href="/icons/icons.svg?v=7#plus"></use>
+                                </svg>
+                                <svg class="icon icon-sm faq-icon-minus">
+                                    <use href="/icons/icons.svg?v=7#minus"></use>
+                                </svg>
+                            </span>
+                        </button>
+                        <div id="faq-panel-2" class="faq-panel" role="region" hidden>
+                            <div class="faq-panel-inner">
+                                <p>Yes. Each uploaded PDF can have its own Color Mode, Orientation, Page Range, and
+                                    Copies—and you can drill into individual pages to override settings further. Paper
+                                    Size stays shared across the order.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-faq-key="pdf-limit">
+                        <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-3">
+                            <span>How many PDFs can I upload?</span>
+                            <span class="faq-toggle-icon" aria-hidden="true">
+                                <svg class="icon icon-sm faq-icon-plus">
+                                    <use href="/icons/icons.svg?v=7#plus"></use>
+                                </svg>
+                                <svg class="icon icon-sm faq-icon-minus">
+                                    <use href="/icons/icons.svg?v=7#minus"></use>
+                                </svg>
+                            </span>
+                        </button>
+                        <div id="faq-panel-3" class="faq-panel" role="region" hidden>
+                            <div class="faq-panel-inner">
+                                <p>Up to 20 PDF files with a combined limit of 50 MB and up to 500 total sheets per
+                                    order. Multiple PDFs merge in your chosen order before quoting.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-faq-key="bank-transfers">
+                        <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-4">
+                            <span>Can I pay using other banks besides GCash?</span>
+                            <span class="faq-toggle-icon" aria-hidden="true">
+                                <svg class="icon icon-sm faq-icon-plus">
+                                    <use href="/icons/icons.svg?v=7#plus"></use>
+                                </svg>
+                                <svg class="icon icon-sm faq-icon-minus">
+                                    <use href="/icons/icons.svg?v=7#minus"></use>
+                                </svg>
+                            </span>
+                        </button>
+                        <div id="faq-panel-4" class="faq-panel" role="region" hidden>
+                            <div class="faq-panel-inner">
+                                <p>Yes. qopy uses a GCash Merchant QR that accepts both GCash and transfers from other
+                                    supported banks (such as Maya, BPI, MariBank, and GoTyme). Bank transfers require a
+                                    minimum payment of ₱10, while GCash works for any exact total.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-faq-key="find-pin">
+                        <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-5">
+                            <span>Where do I find my PIN?</span>
+                            <span class="faq-toggle-icon" aria-hidden="true">
+                                <svg class="icon icon-sm faq-icon-plus">
+                                    <use href="/icons/icons.svg?v=7#plus"></use>
+                                </svg>
+                                <svg class="icon icon-sm faq-icon-minus">
+                                    <use href="/icons/icons.svg?v=7#minus"></use>
+                                </svg>
+                            </span>
+                        </button>
+                        <div id="faq-panel-5" class="faq-panel" role="region" hidden>
+                            <div class="faq-panel-inner">
+                                <p>Your 6-digit release PIN appears automatically right after payment clears, and stays
+                                    accessible under <strong>Saved Orders</strong> on your device or via your full
+                                    tracking link.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="faq-item" data-faq-key="track-device">
+                        <button type="button" class="faq-trigger" aria-expanded="false" aria-controls="faq-panel-6">
+                            <span>Can I track an order on another device?</span>
+                            <span class="faq-toggle-icon" aria-hidden="true">
+                                <svg class="icon icon-sm faq-icon-plus">
+                                    <use href="/icons/icons.svg?v=7#plus"></use>
+                                </svg>
+                                <svg class="icon icon-sm faq-icon-minus">
+                                    <use href="/icons/icons.svg?v=7#minus"></use>
+                                </svg>
+                            </span>
+                        </button>
+                        <div id="faq-panel-6" class="faq-panel" role="region" hidden>
+                            <div class="faq-panel-inner">
+                                <p>Yes. Enter your 8-character order code on <strong>Track Order</strong> from any
+                                    device to check live status. To also see your 6-digit PIN on another device, open
+                                    the full tracking link.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Right Card: Dynamic Visual Explanation Panel (Hidden Until a Question Is Selected) -->
+            <aside id="faq-steps-card" class="box spotlight-card faq-steps-card" aria-label="Explanation guide"
+                aria-live="polite" hidden>
+                <div id="faq-guide-content" class="faq-guide-content"></div>
+            </aside>
+        </div>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+        <div class="footer-inner">
+            <div class="footer-columns">
+                <div class="footer-col">
+                    <div class="footer-heading">Explore</div>
+                    <ul class="footer-list">
+                        <li><a href="/#how-it-works">How It Works</a></li>
+                        <li><a href="/#pricing">Pricing</a></li>
+                        <li><a href="/faq.html">Frequently Asked Questions</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <div class="footer-heading">Kiosks</div>
+                    <ul class="footer-list">
+                        <li><a href="/#hardware-showcase">Hardware</a></li>
+                        <li><a href="/#locations">Locations</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col">
+                    <div class="footer-heading">Print</div>
+                    <ul class="footer-list">
+                        <li><a href="/pay.html">New Order</a></li>
+                        <li><a href="/pay.html?tab=track">Track Order</a></li>
+                        <li><a href="/pay.html?tab=saved">Saved Orders</a></li>
+                    </ul>
+                </div>
+
+                <div class="footer-col footer-col-connect">
+                    <div class="footer-heading">Connect</div>
+                    <ul class="footer-list">
+                        <li>
+                            <a href="mailto:qopy.business@gmail.com" class="footer-icon-link">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#mail"></use>
+                                </svg>
+                                <span>qopy.business@gmail.com</span>
+                            </a>
+                        </li>
+                        <li>
+                            <a href="https://www.facebook.com/qopyph" target="_blank" rel="noopener noreferrer"
+                                class="footer-icon-link">
+                                <svg class="icon icon-sm" aria-hidden="true">
+                                    <use href="/icons/icons.svg?v=7#facebook"></use>
+                                </svg>
+                                <span>facebook.com/qopyph</span>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <p class="footer-note">
+                Uploaded PDFs are deleted automatically after printing or 30 minutes of inactivity. Static QR payments
+                must be exact.
+            </p>
+
+            <div class="footer-bottom">
+                <span class="footer-copy">Copyright &copy; 2027 qopy. All rights reserved.</span>
+                <div class="footer-legal-links">
+                    <a href="/legal.html">Terms and Conditions</a>
+                    <a href="/legal.html#privacy">Privacy Policy</a>
+                    <a href="/legal.html#contact-legal">Contact Us</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+</body>
+
+</html>

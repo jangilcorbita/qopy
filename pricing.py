@@ -1,5 +1,6 @@
 import fcntl
 import os
+import re
 import subprocess
 import tempfile
 from PIL import Image, ImageChops
@@ -26,6 +27,44 @@ RENDER_BATCH_PAGES = 20
 _MIN_INK_LUT = [255 if i < 230 else 0 for i in range(256)]
 _CHROMA_LUT = [255 if i > 20 else 0 for i in range(256)]
 _LUMA_DARK_LUT = [255 if i < 207 else 0 for i in range(256)]
+_MODES_TAG_RE = re.compile(r"qopy:v1:([0-9bc,]+)")
+
+
+def extract_page_color_modes(
+    reader: PdfReader,
+    num_pages: int,
+    default_color: str = "bw",
+) -> list[str]:
+    """Decode optional per-page color modes embedded in PDF Keywords (qopy:v1:3b,2c,1b)."""
+    fallback = default_color if default_color in INK_RATES else "bw"
+    try:
+        meta = reader.metadata or {}
+        keywords = str(meta.get("/Keywords") or "")
+        match = _MODES_TAG_RE.search(keywords)
+        if not match:
+            return [fallback] * num_pages
+
+        expanded: list[str] = []
+        for token in match.group(1).split(","):
+            token = token.strip()
+            if not token:
+                continue
+            code = token[-1]
+            if code not in ("b", "c"):
+                return [fallback] * num_pages
+            count_str = token[:-1]
+            count = int(count_str) if count_str else 1
+            if count < 1 or len(expanded) + count > MAX_PDF_PAGES:
+                return [fallback] * num_pages
+            mode = "bw" if code == "b" else "color"
+            expanded.extend([mode] * count)
+
+        if len(expanded) == num_pages:
+            return expanded
+    except Exception:
+        pass
+
+    return [fallback] * num_pages
 
 
 def estimate_page_ink_ratio(img: Image.Image, color_mode: str) -> float:
@@ -68,6 +107,9 @@ def calculate_pdf_ink_price(
     if num_pdf_pages > MAX_PDF_PAGES:
         raise ValueError(f"PDF exceeds maximum of {MAX_PDF_PAGES} pages.")
 
+    page_modes = extract_page_color_modes(reader, num_pdf_pages, color_mode)
+    all_bw = all(m == "bw" for m in page_modes)
+
     counts = {"light": 0, "heavy": 0}
     per_copy_total = 0
     rendered_pages = 0
@@ -81,7 +123,7 @@ def calculate_pdf_ink_price(
                 prefix = os.path.join(tmpdir, batch_prefix)
 
                 cmd = ["pdftoppm", "-r", "72", "-f", str(start_page), "-l", str(end_page)]
-                if color_mode == "bw":
+                if all_bw:
                     cmd.append("-gray")
                 cmd.extend([pdf_path, prefix])
 
@@ -97,14 +139,16 @@ def calculate_pdf_ink_price(
                     f for f in os.listdir(tmpdir)
                     if f.startswith(batch_prefix) and f.endswith((".ppm", ".pgm"))
                 )
-                for fname in page_files:
+                for offset, fname in enumerate(page_files):
                     fpath = os.path.join(tmpdir, fname)
+                    page_idx = (start_page - 1) + offset
+                    eff_mode = page_modes[page_idx] if page_idx < len(page_modes) else color_mode
                     try:
                         with Image.open(fpath) as im:
-                            ratio = estimate_page_ink_ratio(im, color_mode)
+                            ratio = estimate_page_ink_ratio(im, eff_mode)
                         tier = "heavy" if ratio >= HEAVY_INK_THRESHOLD else "light"
                         counts[tier] += 1
-                        per_copy_total += INK_RATES[color_mode][tier][paper_size]
+                        per_copy_total += INK_RATES[eff_mode][tier][paper_size]
                         rendered_pages += 1
                     finally:
                         try:

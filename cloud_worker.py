@@ -7,11 +7,14 @@ from urllib.parse import quote
 import requests
 import websocket
 from pricing import calculate_pdf_ink_price
+from printer_monitor import DRY_RUN, check_printer_health
 
 CLOUD_URL = os.environ.get("QOPY_CLOUD_URL", "").rstrip("/")
 PI_SECRET = os.environ.get("QOPY_PI_SECRET", "")
 KIOSK_ID = os.environ.get("QOPY_KIOSK_ID", "kiosk-01").strip() or "kiosk-01"
+LOCAL_KIOSK_URL = os.environ.get("QOPY_LOCAL_URL", "http://127.0.0.1:5000").rstrip("/")
 HEARTBEAT_INTERVAL = 45.0
+PRINTER_CHECK_INTERVAL = 15.0
 FALLBACK_POLL_INTERVAL = 12.0
 
 wake_event = threading.Event()
@@ -21,6 +24,26 @@ ws_connected = threading.Event()
 def build_ws_url() -> str:
     ws_base = CLOUD_URL.replace("https://", "wss://").replace("http://", "ws://")
     return f"{ws_base}/ws?kiosk_id={quote(KIOSK_ID)}"
+
+
+def get_local_kiosk_health(local_session: requests.Session) -> tuple[bool, bool, bool]:
+    """Return (printer_ok, busy, dry_run) from local app.py, falling back to direct CUPS check."""
+    try:
+        res = local_session.get(f"{LOCAL_KIOSK_URL}/api/health", timeout=2.5)
+        if res.status_code == 200:
+            data = res.json()
+            healthy = bool(data.get("printer_healthy", True))
+            screen = str(data.get("screen") or "")
+            paused = screen == "print_paused"
+            # Treat a paused/jammed kiosk screen as unavailable for new remote orders
+            printer_ok = healthy and not paused
+            busy = bool(data.get("busy", False))
+            dry_run = bool(data.get("dry_run", DRY_RUN))
+            return printer_ok, busy, dry_run
+    except Exception:
+        pass
+
+    return bool(check_printer_health()["healthy"]), False, DRY_RUN
 
 
 def process_job(session: requests.Session, job: dict) -> None:
@@ -126,16 +149,25 @@ def main() -> None:
 
     session = requests.Session()
     session.headers.update({"X-Qopy-Secret": PI_SECRET})
+    local_session = requests.Session()
     last_hb = -HEARTBEAT_INTERVAL
+    last_health_sig = None
 
     print(f"[qopy-worker] Ready for {KIOSK_ID} on {CLOUD_URL}", flush=True)
     while True:
         wake_event.clear()
         now = time.monotonic()
-        need_hb = (now - last_hb) >= HEARTBEAT_INTERVAL
+        printer_ok, busy, dry_run = get_local_kiosk_health(local_session)
+        health_sig = (printer_ok, busy, dry_run)
+        health_changed = last_health_sig is not None and health_sig != last_health_sig
+        need_hb = (now - last_hb) >= HEARTBEAT_INTERVAL or health_changed
+
         params = {"kiosk_id": KIOSK_ID}
         if need_hb:
             params["hb"] = "1"
+            params["printer_ok"] = "1" if printer_ok else "0"
+            params["busy"] = "1" if busy else "0"
+            params["dry_run"] = "1" if dry_run else "0"
 
         req_ok = False
         try:
@@ -144,6 +176,12 @@ def main() -> None:
                 req_ok = True
                 if need_hb:
                     last_hb = time.monotonic()
+                    if health_changed or last_health_sig is None:
+                        print(
+                            f"[qopy-worker] Health -> printer_ok={printer_ok} busy={busy} dry_run={dry_run}",
+                            flush=True,
+                        )
+                    last_health_sig = health_sig
                 job = res.json().get("job")
                 if job:
                     process_job(session, job)
@@ -157,7 +195,8 @@ def main() -> None:
 
         if req_ok:
             remaining_hb = max(1.0, HEARTBEAT_INTERVAL - (time.monotonic() - last_hb))
-            wait_s = remaining_hb if ws_connected.is_set() else min(FALLBACK_POLL_INTERVAL, remaining_hb)
+            check_cap = PRINTER_CHECK_INTERVAL if ws_connected.is_set() else FALLBACK_POLL_INTERVAL
+            wait_s = min(remaining_hb, check_cap)
         else:
             wait_s = FALLBACK_POLL_INTERVAL
         wake_event.wait(timeout=wait_s)

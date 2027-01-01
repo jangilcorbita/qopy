@@ -1,12 +1,14 @@
+import { icon, escapeHtml, cleanLabel } from "./utils.js?v=6";
+
 let leafletLoaderPromise = null;
 
 const LEAFLET_CSS_URL = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css";
 const LEAFLET_JS_URL = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js";
-const OSM_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
-const OSM_TILE_ATTRIBUTION =
+export const OSM_TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+export const OSM_TILE_ATTRIBUTION =
     '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
 
-function loadLeaflet() {
+export function loadLeaflet() {
     if (window.L) return Promise.resolve(window.L);
     if (!leafletLoaderPromise) {
         if (!document.querySelector(`link[href="${LEAFLET_CSS_URL}"]`)) {
@@ -40,7 +42,7 @@ function loadLeaflet() {
     return leafletLoaderPromise;
 }
 
-function hasCoords(k) {
+export function hasCoords(k) {
     return (
         k?.lat != null &&
         k?.lng != null &&
@@ -49,7 +51,7 @@ function hasCoords(k) {
     );
 }
 
-function haversineKm(lat1, lng1, lat2, lng2) {
+export function haversineKm(lat1, lng1, lat2, lng2) {
     const toRad = (d) => (d * Math.PI) / 180;
     const dLat = toRad(lat2 - lat1);
     const dLng = toRad(lng2 - lng1);
@@ -59,14 +61,11 @@ function haversineKm(lat1, lng1, lat2, lng2) {
     return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-const escapeHtml = (s) =>
-    String(s || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
-
-export function createKioskLocator({ onSelectKiosk }) {
+export function createKioskLocator({
+    onSelectKiosk,
+    showStatus = true,
+    showSelectButton = true,
+} = {}) {
     const section = document.getElementById("locations");
     const dirEl = document.getElementById("kiosk-directory");
     const mapEl = document.getElementById("kiosk-map");
@@ -108,33 +107,52 @@ export function createKioskLocator({ onSelectKiosk }) {
         dirEl.innerHTML = list
             .map((k) => {
                 const isSel = k.kiosk_id === selectedId;
-                const dist =
+                const distBadge =
                     userCoords && hasCoords(k)
-                        ? ` · ${haversineKm(userCoords.lat, userCoords.lng, Number(k.lat), Number(k.lng)).toFixed(1)} km away`
+                        ? `<span class="kiosk-dist-tag">${haversineKm(userCoords.lat, userCoords.lng, Number(k.lat), Number(k.lng)).toFixed(1)} km</span>`
                         : "";
                 const dirUrl = hasCoords(k)
                     ? `https://www.google.com/maps/dir/?api=1&destination=${Number(k.lat)},${Number(k.lng)}`
                     : null;
 
+                const statusHtml = showStatus
+                    ? `<span class="kiosk-dir-badge ${k.online ? "online" : "offline"}">
+                            ${icon("status-dot", "icon-status")}
+                            <span>${k.online ? "Online" : "Offline"}</span>
+                       </span>`
+                    : "";
+
+                const selectBtnHtml = showSelectButton
+                    ? `<button type="button" class="kiosk-dir-btn ${isSel ? "active-unit" : ""}" data-select-kiosk="${escapeHtml(k.kiosk_id)}">
+                            ${isSel ? `${icon("check")}<span>Active Unit</span>` : `<span>Select Unit</span>`}
+                       </button>`
+                    : "";
+
+                const dirLinkCls = showSelectButton ? "kiosk-dir-link" : "kiosk-dir-link kiosk-dir-link-full";
+
                 return `
                     <div class="kiosk-dir-card ${isSel ? "selected" : ""}" data-kiosk-card="${escapeHtml(k.kiosk_id)}">
                         <div class="kiosk-dir-top">
                             <div class="kiosk-dir-name">${escapeHtml(k.name)}</div>
-                            <span class="kiosk-dir-badge ${k.online ? "online" : "offline"}">
-                                ${k.online ? "Online" : "Offline"}
-                            </span>
+                            ${statusHtml}
                         </div>
                         <div class="kiosk-dir-meta">
-                            <div>${escapeHtml(k.location_label)}${escapeHtml(dist)}</div>
-                            ${k.address ? `<div>${escapeHtml(k.address)}</div>` : ""}
-                            <div>${escapeHtml(k.hours)}</div>
+                            <div class="kiosk-meta-line">
+                                ${icon("map-pin")}
+                                <span>${escapeHtml(cleanLabel(k.location_label))}</span>
+                                ${distBadge}
+                            </div>
+                            ${k.address ? `<div class="kiosk-meta-address">${escapeHtml(k.address)}</div>` : ""}
+                            <div class="kiosk-meta-line">
+                                ${icon("clock")}
+                                <span>${escapeHtml(cleanLabel(k.hours))}</span>
+                            </div>
                         </div>
+                        ${(selectBtnHtml || dirUrl) ? `
                         <div class="kiosk-dir-actions">
-                            <button type="button" class="kiosk-dir-btn ${isSel ? "active-unit" : ""}" data-select-kiosk="${escapeHtml(k.kiosk_id)}">
-                                ${isSel ? "Selected Kiosk" : "Print Here"}
-                            </button>
-                            ${dirUrl ? `<a class="kiosk-dir-link" href="${dirUrl}" target="_blank" rel="noopener">Directions ↗</a>` : ""}
-                        </div>
+                            ${selectBtnHtml}
+                            ${dirUrl ? `<a class="${dirLinkCls}" href="${dirUrl}" target="_blank" rel="noopener"><span>Directions</span>${icon("arrow-up-right")}</a>` : ""}
+                        </div>` : ""}
                     </div>
                 `;
             })
@@ -177,15 +195,18 @@ export function createKioskLocator({ onSelectKiosk }) {
             bounds.extend(pos);
 
             const isSel = k.kiosk_id === selectedId;
+            const pinStatusClass = showStatus ? (k.online ? "online" : "offline") : "";
+            const pinIcon = showStatus ? icon("status-dot", "icon-status") : icon("map-pin", "icon-sm");
             const pinHtml = `
                 <div class="qopy-pin-anchor">
-                    <div class="qopy-map-pin ${k.online ? "online" : "offline"} ${isSel ? "selected" : ""}">
+                    <div class="qopy-map-pin ${pinStatusClass} ${isSel ? "selected" : ""}">
+                        ${pinIcon}
                         <span>${escapeHtml(k.name)}</span>
                     </div>
                 </div>
             `;
 
-            const icon = L.divIcon({
+            const divIcon = L.divIcon({
                 className: "qopy-leaflet-icon",
                 html: pinHtml,
                 iconSize: [0, 0],
@@ -193,13 +214,13 @@ export function createKioskLocator({ onSelectKiosk }) {
             });
 
             const marker = L.marker(pos, {
-                icon,
+                icon: divIcon,
                 title: k.name,
                 zIndexOffset: isSel ? 1000 : 0,
             }).addTo(mapInstance);
 
             marker.on("click", () => {
-                select(k.kiosk_id, { scrollToCard: false });
+                select(k.kiosk_id);
             });
             markers.push(marker);
         });
@@ -247,7 +268,14 @@ export function createKioskLocator({ onSelectKiosk }) {
 
             requestAnimationFrame(() => mapInstance?.invalidateSize());
             if ("ResizeObserver" in window) {
-                new ResizeObserver(() => mapInstance?.invalidateSize()).observe(mapEl);
+                let resizeRaf = 0;
+                new ResizeObserver(() => {
+                    if (resizeRaf) return;
+                    resizeRaf = requestAnimationFrame(() => {
+                        resizeRaf = 0;
+                        mapInstance?.invalidateSize();
+                    });
+                }).observe(mapEl);
             }
         } catch {
             mapRequested = false;
@@ -266,26 +294,23 @@ export function createKioskLocator({ onSelectKiosk }) {
         renderMarkers({ fit: false });
     }
 
-    function select(id, { scrollToCard = false } = {}) {
+    function select(id) {
         selectedId = id;
         renderDirectory();
         panToSelected();
         const chosen = kiosks.find((k) => k.kiosk_id === id);
         if (chosen && onSelectKiosk) onSelectKiosk(chosen);
-        if (scrollToCard) {
-            document.getElementById("kiosk-card")?.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
     }
 
     dirEl?.addEventListener("click", (e) => {
+        if (e.target.closest("a")) return;
         const btn = e.target.closest("button[data-select-kiosk]");
         if (btn) {
-            select(btn.dataset.selectKiosk, { scrollToCard: true });
+            select(btn.dataset.selectKiosk);
             return;
         }
-        if (e.target.closest("a")) return;
         const card = e.target.closest("[data-kiosk-card]");
-        if (card) select(card.dataset.kioskCard, { scrollToCard: false });
+        if (card) select(card.dataset.kioskCard);
     });
 
     locateBtn?.addEventListener("click", () => {
